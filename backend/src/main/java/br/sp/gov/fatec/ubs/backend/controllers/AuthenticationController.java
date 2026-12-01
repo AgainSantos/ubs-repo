@@ -66,7 +66,8 @@ public class AuthenticationController {
                     .httpOnly(true)
                     .path("/")
                     .secure(true)
-                    .maxAge(jwtService.getExpirationTime())
+                    // maxAge é em SEGUNDOS e o tempo de expiração do JWT está em milissegundos
+                    .maxAge(jwtService.getExpirationTime() / 1000)
                     .sameSite("Lax")
                     .build();
 
