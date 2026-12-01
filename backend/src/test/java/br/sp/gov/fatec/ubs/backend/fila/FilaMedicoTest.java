@@ -11,7 +11,51 @@ class FilaMedicoTest {
 
     private ItemFila item(long id, boolean preferencial) {
         return new ItemFila(id, 1L, "Paciente " + id, "Dr. Teste",
-                (preferencial ? "P" : "N") + id, preferencial, preferencial ? "Idoso" : null, LocalDateTime.now());
+                (preferencial ? "P" : "N") + id, preferencial, preferencial ? "Idoso (60+)" : null, LocalDateTime.now());
+    }
+
+    private ItemFila idoso80(long id) {
+        return new ItemFila(id, 1L, "Paciente " + id, "Dr. Teste",
+                "P" + id, true, ItemFila.IDOSO_80, LocalDateTime.now());
+    }
+
+    @Test
+    void idoso80PassaNaFrenteDosOutrosPreferenciais() {
+        FilaMedico fila = new FilaMedico();
+        fila.entrar(item(10, true));     // preferencial que chegou primeiro
+        fila.entrar(item(1, false));
+        fila.entrar(idoso80(80));        // 80+ chegou depois
+        fila.entrar(item(11, true));
+        fila.entrar(idoso80(81));
+
+        // na vez do preferencial, os 80+ (por ordem de chegada) vão antes; a regra 2:1 continua valendo
+        List<Long> esperado = List.of(80L, 81L, 1L, 10L, 11L);
+        assertEquals(esperado, fila.ordemDeChamada().stream().map(ItemFila::getAgendamentoId).toList());
+        assertEquals(List.of(80L, 81L, 10L, 11L),
+                fila.listaPreferencial().stream().map(ItemFila::getAgendamentoId).toList());
+        for (Long id : esperado) {
+            assertEquals(id, chamarEFinalizar(fila));
+        }
+    }
+
+    @Test
+    void recusaPrioridadeQueNaoEstaNaLista() {
+        assertTrue(FilaAtendimentoService.prioridadeValida(null));
+        assertTrue(FilaAtendimentoService.prioridadeValida(""));
+        assertTrue(FilaAtendimentoService.prioridadeValida("Idoso (80+)"));
+        assertFalse(FilaAtendimentoService.prioridadeValida("abc"));
+        assertFalse(FilaAtendimentoService.prioridadeValida("VIP"));
+        assertThrows(IllegalArgumentException.class, () -> FilaAtendimentoService.motivoPrioridade("abc"));
+    }
+
+    @Test
+    void desistenciaDeIdoso80() {
+        FilaMedico fila = new FilaMedico();
+        fila.entrar(idoso80(80));
+        fila.entrar(item(10, true));
+        assertTrue(fila.remover(80L));
+        assertEquals(1, fila.tamanhoPreferencial());
+        assertEquals(10L, chamarEFinalizar(fila));
     }
 
     /** Chama o próximo e já finaliza o atendimento dele (o médico só chama outro depois de finalizar). */
@@ -105,6 +149,7 @@ class FilaMedicoTest {
         assertNull(FilaAtendimentoService.motivoPrioridade(""));
         assertNull(FilaAtendimentoService.motivoPrioridade("   "));
         assertEquals("Gestante", FilaAtendimentoService.motivoPrioridade(" Gestante "));
+        assertEquals("Idoso (60+)", FilaAtendimentoService.motivoPrioridade("Idoso (60+)"));
     }
 
     @Test

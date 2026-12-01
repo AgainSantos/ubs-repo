@@ -25,8 +25,15 @@ Quem chega primeiro é chamado primeiro dentro de cada fila. Para a fila normal 
 a cada **2 preferenciais** é chamado **1 normal**. O médico só pode chamar o próximo depois de
 **finalizar** o atendimento atual. As filas de cada médico ficam num `Map<idMedico, FilaMedico>`.
 
+- **Idoso 80+ (Lei 13.466/2017):** dentro da preferencial, os maiores de 80 anos ficam numa fila
+  própria que é atendida antes dos outros preferenciais (a regra 2:1 com a fila normal continua valendo).
+- **Prioridades válidas:** o backend só aceita as prioridades da lista (`GET /api/fila/prioridades`);
+  qualquer outro valor é recusado com erro 400.
+- **Tempo de espera:** a tela mostra há quanto tempo cada paciente está esperando e destaca em
+  vermelho quem passou de 30 minutos.
+
 Arquivos principais:
-- `backend/.../fila/FilaMedico.java` – as duas filas e a regra de chamada
+- `backend/.../fila/FilaMedico.java` – as filas (80+, preferencial, normal) e a regra de chamada
 - `backend/.../fila/FilaAtendimentoService.java` – check-in, chamada, finalização e desistência
 - `backend/.../fila/FilaAtendimentoController.java` – endpoints `/api/fila`
 - `frontend/src/app/fila/` – tela Angular
@@ -35,7 +42,8 @@ Arquivos principais:
 Endpoints:
 | Método | URL | O que faz |
 |---|---|---|
-| POST | `/api/fila/checkin/{agendamentoId}` | coloca o paciente no fim da fila (corpo opcional `{"prioridade":"Gestante"}`) |
+| POST | `/api/fila/checkin/{agendamentoId}` | coloca o paciente no fim da fila (corpo opcional `{"prioridade":"Gestante"}`; 400 se a prioridade não for válida) |
+| GET | `/api/fila/prioridades` | lista de prioridades aceitas no check-in |
 | POST | `/api/fila/medico/{medicoId}/chamar` | tira o próximo da fila (204 se vazia, 409 se ainda há paciente em atendimento) |
 | GET | `/api/fila` | situação de todas as filas (`filaPreferencial`, `filaNormal` e `aguardando` na ordem de chamada) |
 | GET | `/api/fila/medico/{medicoId}` | situação da fila de um médico |

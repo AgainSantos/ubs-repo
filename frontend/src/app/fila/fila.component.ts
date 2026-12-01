@@ -24,8 +24,10 @@ export class FilaComponent implements OnInit, OnDestroy {
   filas: SituacaoFila[] = [];
   agendamentoSelecionado: number | null = null;
   prioridadeSelecionada = '';
-  prioridades = ['Idoso (60+)', 'Gestante', 'Lactante', 'Pessoa com criança de colo', 'Pessoa com deficiência',
-    'Pessoa com autismo (TEA)', 'Obeso'];
+  prioridades: string[] = [];   // vem do backend (GET /api/fila/prioridades)
+  /** Momento da última atualização, usado para calcular o tempo de espera. */
+  agora = Date.now();
+  static readonly ESPERA_LONGA_MIN = 30;
   private atualizacao?: ReturnType<typeof setInterval>;
 
   constructor(
@@ -35,6 +37,7 @@ export class FilaComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.filaService.prioridades().subscribe(p => this.prioridades = p);
     this.carregar();
     this.atualizacao = setInterval(() => this.carregarFilas(), 10000); // atualiza a cada 10s
   }
@@ -55,7 +58,26 @@ export class FilaComponent implements OnInit, OnDestroy {
   }
 
   carregarFilas(): void {
-    this.filaService.situacaoGeral().subscribe(f => this.filas = f);
+    this.filaService.situacaoGeral().subscribe(f => {
+      this.filas = f;
+      this.agora = Date.now();
+    });
+  }
+
+  /** Minutos que o paciente está esperando desde o check-in. */
+  minutosEsperando(item: ItemFila): number {
+    return Math.max(0, Math.floor((this.agora - new Date(item.horaChegada).getTime()) / 60000));
+  }
+
+  textoEspera(item: ItemFila): string {
+    const min = this.minutosEsperando(item);
+    if (min < 1) return 'agora';
+    if (min < 60) return `há ${min} min`;
+    return `há ${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`;
+  }
+
+  esperaLonga(item: ItemFila): boolean {
+    return this.minutosEsperando(item) >= FilaComponent.ESPERA_LONGA_MIN;
   }
 
   /** Agendamentos de hoje que ainda não estão em nenhuma fila. */

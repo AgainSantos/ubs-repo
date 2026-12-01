@@ -9,6 +9,7 @@ export interface ItemFila {
   nomeMedico: string;
   senha: string;
   preferencial: boolean;
+  prioridadeEspecial: boolean;   // idoso 80+: passa na frente dos outros preferenciais
   motivoPrioridade: string | null;
   horaChegada: string;
 }
@@ -17,7 +18,7 @@ export interface SituacaoFila {
   medicoId: number;
   emAtendimento: ItemFila | null;
   aguardando: ItemFila[];        // ordem em que serão chamados (as duas filas juntas)
-  filaPreferencial: ItemFila[];  // só preferenciais, por ordem de chegada
+  filaPreferencial: ItemFila[];  // só preferenciais: primeiro os 80+, depois os demais (por chegada)
   filaNormal: ItemFila[];        // só normais, por ordem de chegada
   totalPreferencial: number;
   totalNormal: number;
@@ -28,6 +29,11 @@ export class FilaService {
   private apiUrl = 'http://localhost:8080/api/fila';
 
   constructor(private http: HttpClient) {}
+
+  /** Prioridades aceitas pelo backend no check-in. */
+  prioridades(): Observable<string[]> {
+    return this.http.get<string[]>(`${this.apiUrl}/prioridades`);
+  }
 
   checkin(agendamentoId: number, prioridade?: string): Observable<ItemFila> {
     return this.http.post<ItemFila>(`${this.apiUrl}/checkin/${agendamentoId}`, { prioridade: prioridade || null });

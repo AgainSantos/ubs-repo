@@ -8,8 +8,10 @@ import java.util.Queue;
 /**
  * Fila de atendimento de UM médico.
  *
- * Usa duas FILAS (FIFO - o primeiro que chega é o primeiro a ser chamado):
- *  - preferencial: pacientes que a recepção marcou com uma prioridade no check-in
+ * Usa FILAS (FIFO - o primeiro que chega é o primeiro a ser chamado):
+ *  - preferencial: pacientes que a recepção marcou com uma prioridade no check-in.
+ *    Dentro dela, idosos 80+ (Lei 13.466/2017) ficam numa fila própria ("especial")
+ *    que é sempre atendida antes dos outros preferenciais.
  *  - normal: demais pacientes (prioridade "Nenhuma")
  *
  * Regra de chamada: a fila preferencial tem prioridade, mas depois de
@@ -23,14 +25,17 @@ public class FilaMedico {
 
     public static final int MAX_PREFERENCIAIS_SEGUIDOS = 2;
 
-    private final Queue<ItemFila> preferencial = new ArrayDeque<>();
+    private final Queue<ItemFila> especial = new ArrayDeque<>();      // idosos 80+
+    private final Queue<ItemFila> preferencial = new ArrayDeque<>();  // demais preferenciais
     private final Queue<ItemFila> normal = new ArrayDeque<>();
     private int preferenciaisSeguidos = 0;
     private ItemFila emAtendimento;
 
     /** Coloca o paciente no FIM da fila correspondente (enqueue). */
     public void entrar(ItemFila item) {
-        if (item.isPreferencial()) {
+        if (item.isPrioridadeEspecial()) {
+            especial.offer(item);
+        } else if (item.isPreferencial()) {
             preferencial.offer(item);
         } else {
             normal.offer(item);
@@ -39,6 +44,7 @@ public class FilaMedico {
 
     /**
      * Tira o próximo paciente do COMEÇO da fila (dequeue), seguindo a regra 2 preferenciais : 1 normal.
+     * Na vez do preferencial, o 80+ vai antes dos outros preferenciais.
      * Retorna null se não houver ninguém esperando.
      * Não deixa chamar enquanto alguém está em atendimento: senão esse paciente
      * se perderia (não daria para finalizar e ele voltaria para o check-in).
@@ -48,19 +54,24 @@ public class FilaMedico {
             throw new IllegalStateException("Finalize o atendimento de " + emAtendimento.getNomePaciente()
                     + " (" + emAtendimento.getSenha() + ") antes de chamar o próximo");
         }
-        boolean podeChamarPreferencial = !preferencial.isEmpty()
-                && (preferenciaisSeguidos < MAX_PREFERENCIAIS_SEGUIDOS || normal.isEmpty());
-
-        ItemFila proximo;
-        if (podeChamarPreferencial) {
-            proximo = preferencial.poll();
-            preferenciaisSeguidos++;
-        } else {
-            proximo = normal.poll();
-            preferenciaisSeguidos = 0;
+        ItemFila proximo = proximoSegundoARegra(especial, preferencial, normal, preferenciaisSeguidos);
+        if (proximo != null) {
+            preferenciaisSeguidos = proximo.isPreferencial() ? preferenciaisSeguidos + 1 : 0;
         }
         emAtendimento = proximo;
         return proximo;
+    }
+
+    /** Aplica a regra de chamada nas filas recebidas (tira o escolhido da fila dele). */
+    private static ItemFila proximoSegundoARegra(Queue<ItemFila> esp, Queue<ItemFila> pref,
+                                                 Queue<ItemFila> norm, int seguidos) {
+        boolean temPreferencial = !esp.isEmpty() || !pref.isEmpty();
+        boolean vezDoPreferencial = temPreferencial
+                && (seguidos < MAX_PREFERENCIAIS_SEGUIDOS || norm.isEmpty());
+        if (vezDoPreferencial) {
+            return !esp.isEmpty() ? esp.poll() : pref.poll();
+        }
+        return norm.poll();
     }
 
     /** Encerra o atendimento atual, se for desse agendamento. */
@@ -74,7 +85,8 @@ public class FilaMedico {
 
     /** Remove um paciente que desistiu de esperar. */
     public boolean remover(Long agendamentoId) {
-        return preferencial.removeIf(i -> i.getAgendamentoId().equals(agendamentoId))
+        return especial.removeIf(i -> i.getAgendamentoId().equals(agendamentoId))
+                || preferencial.removeIf(i -> i.getAgendamentoId().equals(agendamentoId))
                 || normal.removeIf(i -> i.getAgendamentoId().equals(agendamentoId));
     }
 
@@ -83,30 +95,31 @@ public class FilaMedico {
      * em cópias das filas (as filas reais não são alteradas).
      */
     public List<ItemFila> ordemDeChamada() {
+        Queue<ItemFila> esp = new ArrayDeque<>(especial);
         Queue<ItemFila> pref = new ArrayDeque<>(preferencial);
         Queue<ItemFila> norm = new ArrayDeque<>(normal);
         int seguidos = preferenciaisSeguidos;
         List<ItemFila> ordem = new ArrayList<>();
 
-        while (!pref.isEmpty() || !norm.isEmpty()) {
-            if (!pref.isEmpty() && (seguidos < MAX_PREFERENCIAIS_SEGUIDOS || norm.isEmpty())) {
-                ordem.add(pref.poll());
-                seguidos++;
-            } else {
-                ordem.add(norm.poll());
-                seguidos = 0;
-            }
+        ItemFila proximo;
+        while ((proximo = proximoSegundoARegra(esp, pref, norm, seguidos)) != null) {
+            ordem.add(proximo);
+            seguidos = proximo.isPreferencial() ? seguidos + 1 : 0;
         }
         return ordem;
     }
 
-    /** Pacientes da fila preferencial, na ordem de chegada (cópia, não altera a fila). */
-    public List<ItemFila> listaPreferencial() { return new ArrayList<>(preferencial); }
+    /** Fila preferencial na ordem em que será atendida: primeiro os 80+, depois os demais (cópia). */
+    public List<ItemFila> listaPreferencial() {
+        List<ItemFila> lista = new ArrayList<>(especial);
+        lista.addAll(preferencial);
+        return lista;
+    }
     /** Pacientes da fila normal, na ordem de chegada (cópia, não altera a fila). */
     public List<ItemFila> listaNormal() { return new ArrayList<>(normal); }
 
     public ItemFila getEmAtendimento() { return emAtendimento; }
-    public int tamanhoPreferencial() { return preferencial.size(); }
+    public int tamanhoPreferencial() { return especial.size() + preferencial.size(); }
     public int tamanhoNormal() { return normal.size(); }
-    public int total() { return preferencial.size() + normal.size(); }
+    public int total() { return tamanhoPreferencial() + normal.size(); }
 }

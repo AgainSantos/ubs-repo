@@ -22,6 +22,17 @@ import java.util.Map;
 @Service
 public class FilaAtendimentoService {
 
+    /** Únicas prioridades aceitas no check-in (a tela usa esta mesma lista via GET /api/fila/prioridades). */
+    public static final List<String> PRIORIDADES = List.of(
+            ItemFila.IDOSO_80,
+            "Idoso (60+)",
+            "Gestante",
+            "Lactante",
+            "Pessoa com criança de colo",
+            "Pessoa com deficiência",
+            "Pessoa com autismo (TEA)",
+            "Obeso");
+
     private final AgendamentoRepository agendamentoRepository;
 
     private final Map<Long, FilaMedico> filasPorMedico = new LinkedHashMap<>();
@@ -156,12 +167,22 @@ public class FilaAtendimentoService {
      * Decide se o paciente é preferencial. Retorna o motivo ou null se for atendimento normal.
      * Só a recepção decide: o paciente vai para a fila preferencial apenas se uma prioridade
      * for escolhida no check-in (idoso, gestante, PcD...). Nada é marcado automaticamente;
-     * "Nenhuma" = fila normal.
+     * "Nenhuma" = fila normal. Só aceita valores da lista {@link #PRIORIDADES}.
      */
     static String motivoPrioridade(String prioridadeInformada) {
-        if (prioridadeInformada != null && !prioridadeInformada.isBlank()) {
-            return prioridadeInformada.trim();
+        if (prioridadeInformada == null || prioridadeInformada.isBlank()) {
+            return null;
         }
-        return null;
+        String prioridade = prioridadeInformada.trim();
+        if (!PRIORIDADES.contains(prioridade)) {
+            throw new IllegalArgumentException("Prioridade inválida: " + prioridade);
+        }
+        return prioridade;
+    }
+
+    /** true se for vazia ("Nenhuma") ou uma das prioridades da lista. */
+    public static boolean prioridadeValida(String prioridadeInformada) {
+        return prioridadeInformada == null || prioridadeInformada.isBlank()
+                || PRIORIDADES.contains(prioridadeInformada.trim());
     }
 }

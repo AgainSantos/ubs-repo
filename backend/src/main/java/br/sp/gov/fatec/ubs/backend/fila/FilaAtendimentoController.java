@@ -23,6 +23,9 @@ public class FilaAtendimentoController {
     public ResponseEntity<?> checkin(@PathVariable Long agendamentoId,
                                      @RequestBody(required = false) Map<String, String> body) {
         String prioridade = body != null ? body.get("prioridade") : null;
+        if (!FilaAtendimentoService.prioridadeValida(prioridade)) {
+            return ResponseEntity.badRequest().body(Map.of("erro", "Prioridade inválida: " + prioridade));
+        }
         try {
             return ResponseEntity.ok(filaService.fazerCheckin(agendamentoId, prioridade));
         } catch (IllegalArgumentException e) {
@@ -57,6 +60,12 @@ public class FilaAtendimentoController {
     @GetMapping("/medico/{medicoId}")
     public ResponseEntity<Map<String, Object>> situacao(@PathVariable Long medicoId) {
         return ResponseEntity.ok(filaService.situacao(medicoId));
+    }
+
+    /** Lista de prioridades aceitas no check-in (a tela monta o seletor com ela). */
+    @GetMapping("/prioridades")
+    public List<String> prioridades() {
+        return FilaAtendimentoService.PRIORIDADES;
     }
 
     @GetMapping

@@ -79,7 +79,9 @@ mat-card {
 
   .nome { font-weight: 500; }
   .motivo { font-size: 0.85rem; color: #b26a00; }
+  .motivo.especial { color: #b71c1c; font-weight: 600; }
   .chegada { font-size: 0.85rem; color: #777; margin-left: auto; }
+  .chegada.demorando { color: #c62828; font-weight: 600; }
 }
 
 .senha {
@@ -92,4 +94,5 @@ mat-card {
   color: #fff;
 
   &.pref { background: #ef6c00; }
+  &.pref.especial { background: #b71c1c; }
 }

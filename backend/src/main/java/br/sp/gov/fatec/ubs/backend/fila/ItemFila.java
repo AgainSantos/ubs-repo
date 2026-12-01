@@ -11,6 +11,9 @@ import java.time.LocalDateTime;
  */
 public class ItemFila {
 
+    /** Prioridade especial (Lei 13.466/2017): maiores de 80 anos passam na frente dos outros preferenciais. */
+    public static final String IDOSO_80 = "Idoso (80+)";
+
     private final Long agendamentoId;
     private final Long medicoId;
     private final String nomePaciente;
@@ -41,5 +44,7 @@ public class ItemFila {
     public String getSenha() { return senha; }
     public boolean isPreferencial() { return preferencial; }
     public String getMotivoPrioridade() { return motivoPrioridade; }
+    /** true para idosos 80+, que ficam à frente dos outros preferenciais. */
+    public boolean isPrioridadeEspecial() { return IDOSO_80.equals(motivoPrioridade); }
     public LocalDateTime getHoraChegada() { return horaChegada; }
 }
