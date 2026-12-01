@@ -9,8 +9,8 @@ import java.util.Queue;
  * Fila de atendimento de UM médico.
  *
  * Usa duas FILAS (FIFO - o primeiro que chega é o primeiro a ser chamado):
- *  - preferencial: idosos (60+), pessoas com deficiência e prioridades informadas na recepção
- *  - normal: demais pacientes
+ *  - preferencial: pacientes que a recepção marcou com uma prioridade no check-in
+ *  - normal: demais pacientes (prioridade "Nenhuma")
  *
  * Regra de chamada: a fila preferencial tem prioridade, mas depois de
  * {@value #MAX_PREFERENCIAIS_SEGUIDOS} chamadas preferenciais seguidas, se houver alguém
@@ -93,6 +93,11 @@ public class FilaMedico {
         }
         return ordem;
     }
+
+    /** Pacientes da fila preferencial, na ordem de chegada (cópia, não altera a fila). */
+    public List<ItemFila> listaPreferencial() { return new ArrayList<>(preferencial); }
+    /** Pacientes da fila normal, na ordem de chegada (cópia, não altera a fila). */
+    public List<ItemFila> listaNormal() { return new ArrayList<>(normal); }
 
     public ItemFila getEmAtendimento() { return emAtendimento; }
     public int tamanhoPreferencial() { return preferencial.size(); }

@@ -46,12 +46,12 @@ public class LocalDataSeeder implements CommandLineRunner {
         Medico clinico = medicoRepository.save(new Medico("Ana Souza", "Clínica Geral", "123456-SP", "ana.souza@ubs.local"));
         Medico pediatra = medicoRepository.save(new Medico("Carlos Lima", "Pediatria", "654321-SP", "carlos.lima@ubs.local"));
 
-        Paciente joao = paciente("João da Silva", "1950-03-10", "Não");      // idoso -> preferencial
+        Paciente joao = paciente("João da Silva", "1950-03-10", "Não");      // idoso: escolher "Idoso (60+)" no check-in
         Paciente maria = paciente("Maria Oliveira", "1995-07-22", "Não");    // normal
-        Paciente pedro = paciente("Pedro Santos", "1988-11-02", "Sim");      // deficiência -> preferencial
+        Paciente pedro = paciente("Pedro Santos", "1988-11-02", "Sim");      // PcD: escolher "Pessoa com deficiência" no check-in
         Paciente julia = paciente("Júlia Costa", "2001-01-15", "Não");       // normal
         Paciente lucas = paciente("Lucas Pereira", "1992-05-30", "Não");     // normal
-        Paciente helena = paciente("Helena Rocha", "1958-09-09", "Não");     // idosa -> preferencial
+        Paciente helena = paciente("Helena Rocha", "1958-09-09", "Não");     // idosa: escolher "Idoso (60+)" no check-in
         Paciente bia = paciente("Beatriz Alves", "2019-04-12", "Não");       // criança, pediatria
 
         LocalDate hoje = LocalDate.now();

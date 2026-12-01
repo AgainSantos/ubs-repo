@@ -16,7 +16,9 @@ export interface ItemFila {
 export interface SituacaoFila {
   medicoId: number;
   emAtendimento: ItemFila | null;
-  aguardando: ItemFila[];
+  aguardando: ItemFila[];        // ordem em que serão chamados (as duas filas juntas)
+  filaPreferencial: ItemFila[];  // só preferenciais, por ordem de chegada
+  filaNormal: ItemFila[];        // só normais, por ordem de chegada
   totalPreferencial: number;
   totalNormal: number;
 }

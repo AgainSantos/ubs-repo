@@ -34,6 +34,31 @@ mat-card {
   border-radius: 6px;
 }
 
+.proximo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
+.duas-filas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  margin-bottom: 12px;
+
+  .coluna {
+    padding: 8px 12px;
+    border-radius: 6px;
+    border-top: 4px solid #1976d2;
+    background: #fff;
+
+    &.preferencial { border-top-color: #ef6c00; }
+
+    h3 { margin: 4px 0 8px; font-size: 1rem; }
+  }
+}
+
 .lista {
   padding-left: 20px;
 

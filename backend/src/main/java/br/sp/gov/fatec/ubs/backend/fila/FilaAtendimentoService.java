@@ -1,15 +1,11 @@
 package br.sp.gov.fatec.ubs.backend.fila;
 
 import br.sp.gov.fatec.ubs.backend.model.Agendamento;
-import br.sp.gov.fatec.ubs.backend.model.Paciente;
 import br.sp.gov.fatec.ubs.backend.repositories.AgendamentoRepository;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.Period;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -25,8 +21,6 @@ import java.util.Map;
  */
 @Service
 public class FilaAtendimentoService {
-
-    public static final int IDADE_PREFERENCIAL = 60;
 
     private final AgendamentoRepository agendamentoRepository;
 
@@ -67,7 +61,7 @@ public class FilaAtendimentoService {
             throw new IllegalStateException("Agendamento com status " + status + " não pode entrar na fila");
         }
 
-        String motivo = motivoPrioridade(agendamento.getPaciente(), prioridadeInformada, LocalDate.now());
+        String motivo = motivoPrioridade(prioridadeInformada);
         boolean preferencial = motivo != null;
         String senha = preferencial
                 ? String.format("P%03d", ++contadorPreferencial)
@@ -132,6 +126,8 @@ public class FilaAtendimentoService {
         resposta.put("medicoId", medicoId);
         resposta.put("emAtendimento", fila.getEmAtendimento());
         resposta.put("aguardando", fila.ordemDeChamada());
+        resposta.put("filaPreferencial", fila.listaPreferencial());
+        resposta.put("filaNormal", fila.listaNormal());
         resposta.put("totalPreferencial", fila.tamanhoPreferencial());
         resposta.put("totalNormal", fila.tamanhoNormal());
         return resposta;
@@ -149,36 +145,13 @@ public class FilaAtendimentoService {
 
     /**
      * Decide se o paciente é preferencial. Retorna o motivo ou null se for atendimento normal.
-     * Critérios: prioridade informada na recepção (gestante, lactante, criança de colo...),
-     * idade de 60 anos ou mais (Estatuto do Idoso) ou deficiência registrada no cadastro.
+     * Só a recepção decide: o paciente vai para a fila preferencial apenas se uma prioridade
+     * for escolhida no check-in (idoso, gestante, PcD...). Nada é marcado automaticamente;
+     * "Nenhuma" = fila normal.
      */
-    static String motivoPrioridade(Paciente paciente, String prioridadeInformada, LocalDate hoje) {
+    static String motivoPrioridade(String prioridadeInformada) {
         if (prioridadeInformada != null && !prioridadeInformada.isBlank()) {
             return prioridadeInformada.trim();
-        }
-        Integer idade = calcularIdade(paciente.getDataNascimento(), hoje);
-        if (idade != null && idade >= IDADE_PREFERENCIAL) {
-            return "Idoso (" + idade + " anos)";
-        }
-        String deficiente = paciente.getDeficiente();
-        if (deficiente != null && deficiente.trim().toLowerCase().matches("s|sim|true")) {
-            return "Pessoa com deficiência";
-        }
-        return null;
-    }
-
-    /** Aceita datas no formato do banco (yyyy-MM-dd) ou brasileiro (dd/MM/yyyy). */
-    static Integer calcularIdade(String dataNascimento, LocalDate hoje) {
-        if (dataNascimento == null || dataNascimento.isBlank()) {
-            return null;
-        }
-        for (String formato : new String[]{"yyyy-MM-dd", "dd/MM/yyyy"}) {
-            try {
-                LocalDate nascimento = LocalDate.parse(dataNascimento.trim(), DateTimeFormatter.ofPattern(formato));
-                return Period.between(nascimento, hoje).getYears();
-            } catch (DateTimeParseException ignorada) {
-                // tenta o próximo formato
-            }
         }
         return null;
     }

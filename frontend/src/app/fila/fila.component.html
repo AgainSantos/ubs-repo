@@ -2,7 +2,7 @@
   <mat-card-title>Check-in na Recepção</mat-card-title>
   <mat-card-content>
     <p class="ajuda">Selecione um agendamento de hoje para colocar o paciente na fila do médico.
-      Idosos (60+) e pessoas com deficiência no cadastro entram automaticamente na fila preferencial.</p>
+      Escolha uma prioridade para mandar para a fila preferencial, ou "Nenhuma" para a fila normal.</p>
     <div class="checkin">
       <mat-form-field appearance="outline">
         <mat-label>Agendamento de hoje</mat-label>
@@ -13,9 +13,9 @@
         </mat-select>
       </mat-form-field>
       <mat-form-field appearance="outline">
-        <mat-label>Prioridade informada (opcional)</mat-label>
+        <mat-label>Prioridade</mat-label>
         <mat-select [(ngModel)]="prioridadeSelecionada">
-          <mat-option value="">Nenhuma / automática</mat-option>
+          <mat-option value="">Nenhuma (fila normal)</mat-option>
           <mat-option *ngFor="let p of prioridades" [value]="p">{{ p }}</mat-option>
         </mat-select>
       </mat-form-field>
@@ -43,17 +43,43 @@
       <button mat-button color="primary" (click)="finalizar(atual)">Finalizar</button>
     </div>
 
-    <ol class="lista">
-      <li *ngFor="let item of fila.aguardando; trackBy: porAgendamento">
-        <span class="senha" [class.pref]="item.preferencial">{{ item.senha }}</span>
-        <span class="nome">{{ item.nomePaciente }}</span>
-        <span class="motivo" *ngIf="item.preferencial">{{ item.motivoPrioridade }}</span>
-        <span class="chegada">chegou {{ hora(item.horaChegada) }}</span>
-        <button mat-icon-button color="warn" (click)="remover(item)" title="Desistiu / faltou">
-          <mat-icon>person_remove</mat-icon>
-        </button>
-      </li>
-    </ol>
+    <p class="proximo" *ngIf="fila.aguardando[0] as prox">
+      Próximo a ser chamado: <span class="senha" [class.pref]="prox.preferencial">{{ prox.senha }}</span>
+      {{ prox.nomePaciente }}
+    </p>
+
+    <div class="duas-filas">
+      <section class="coluna preferencial">
+        <h3>Fila preferencial ({{ fila.filaPreferencial.length }})</h3>
+        <ol class="lista">
+          <li *ngFor="let item of fila.filaPreferencial; trackBy: porAgendamento">
+            <span class="senha pref">{{ item.senha }}</span>
+            <span class="nome">{{ item.nomePaciente }}</span>
+            <span class="motivo">{{ item.motivoPrioridade }}</span>
+            <span class="chegada">chegou {{ hora(item.horaChegada) }}</span>
+            <button mat-icon-button color="warn" (click)="remover(item)" title="Desistiu / faltou">
+              <mat-icon>person_remove</mat-icon>
+            </button>
+          </li>
+        </ol>
+        <p *ngIf="fila.filaPreferencial.length === 0" class="vazio">Ninguém na fila preferencial.</p>
+      </section>
+
+      <section class="coluna normal">
+        <h3>Fila normal ({{ fila.filaNormal.length }})</h3>
+        <ol class="lista">
+          <li *ngFor="let item of fila.filaNormal; trackBy: porAgendamento">
+            <span class="senha">{{ item.senha }}</span>
+            <span class="nome">{{ item.nomePaciente }}</span>
+            <span class="chegada">chegou {{ hora(item.horaChegada) }}</span>
+            <button mat-icon-button color="warn" (click)="remover(item)" title="Desistiu / faltou">
+              <mat-icon>person_remove</mat-icon>
+            </button>
+          </li>
+        </ol>
+        <p *ngIf="fila.filaNormal.length === 0" class="vazio">Ninguém na fila normal.</p>
+      </section>
+    </div>
 
     <button mat-raised-button color="accent" (click)="chamar(fila)" [disabled]="fila.aguardando.length === 0">
       <mat-icon>campaign</mat-icon> Chamar próximo

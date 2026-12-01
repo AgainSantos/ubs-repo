@@ -1,9 +1,7 @@
 package br.sp.gov.fatec.ubs.backend.fila;
 
-import br.sp.gov.fatec.ubs.backend.model.Paciente;
 import org.junit.jupiter.api.Test;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -76,22 +74,21 @@ class FilaMedicoTest {
     }
 
     @Test
-    void criteriosDePrioridade() {
-        LocalDate hoje = LocalDate.of(2026, 11, 20);
-        Paciente idoso = new Paciente();
-        idoso.setDataNascimento("1960-01-15");
-        Paciente idosoFormatoBr = new Paciente();
-        idosoFormatoBr.setDataNascimento("15/01/1950");
-        Paciente pcd = new Paciente();
-        pcd.setDataNascimento("2000-05-05");
-        pcd.setDeficiente("Sim");
-        Paciente comum = new Paciente();
-        comum.setDataNascimento("2000-05-05");
+    void preferencialSoQuandoARecepcaoEscolhe() {
+        // "Nenhuma" (vazio) = fila normal, mesmo que o paciente seja idoso/PcD no cadastro
+        assertNull(FilaAtendimentoService.motivoPrioridade(null));
+        assertNull(FilaAtendimentoService.motivoPrioridade(""));
+        assertNull(FilaAtendimentoService.motivoPrioridade("   "));
+        assertEquals("Gestante", FilaAtendimentoService.motivoPrioridade(" Gestante "));
+    }
 
-        assertEquals("Idoso (66 anos)", FilaAtendimentoService.motivoPrioridade(idoso, null, hoje));
-        assertEquals("Idoso (76 anos)", FilaAtendimentoService.motivoPrioridade(idosoFormatoBr, null, hoje));
-        assertEquals("Pessoa com deficiência", FilaAtendimentoService.motivoPrioridade(pcd, null, hoje));
-        assertNull(FilaAtendimentoService.motivoPrioridade(comum, null, hoje));
-        assertEquals("Gestante", FilaAtendimentoService.motivoPrioridade(comum, "Gestante", hoje));
+    @Test
+    void separaPacientesNasDuasFilas() {
+        FilaMedico fila = new FilaMedico();
+        fila.entrar(item(1, false));
+        fila.entrar(item(10, true));
+        fila.entrar(item(2, false));
+        assertEquals(List.of(10L), fila.listaPreferencial().stream().map(ItemFila::getAgendamentoId).toList());
+        assertEquals(List.of(1L, 2L), fila.listaNormal().stream().map(ItemFila::getAgendamentoId).toList());
     }
 }
