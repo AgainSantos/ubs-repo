@@ -46,6 +46,27 @@ public class FilaAtendimentoController {
         }
     }
 
+    /** Chamada manual da fila preferencial (fura a regra 2:1). 204 = fila vazia; 409 = alguém em atendimento. */
+    @PostMapping("/medico/{medicoId}/chamar-preferencial")
+    public ResponseEntity<?> chamarPreferencial(@PathVariable Long medicoId) {
+        return chamarDaFila(medicoId, true);
+    }
+
+    /** Chamada manual da fila normal (fura a regra 2:1). 204 = fila vazia; 409 = alguém em atendimento. */
+    @PostMapping("/medico/{medicoId}/chamar-normal")
+    public ResponseEntity<?> chamarNormal(@PathVariable Long medicoId) {
+        return chamarDaFila(medicoId, false);
+    }
+
+    private ResponseEntity<?> chamarDaFila(Long medicoId, boolean filaPreferencial) {
+        try {
+            ItemFila chamado = filaService.chamarDaFila(medicoId, filaPreferencial);
+            return chamado == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(chamado);
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(409).body(Map.of("erro", e.getMessage()));
+        }
+    }
+
     /** Médico terminou a consulta do paciente que está em atendimento. */
     @PostMapping("/medico/{medicoId}/finalizar/{agendamentoId}")
     public ResponseEntity<?> finalizar(@PathVariable Long medicoId, @PathVariable Long agendamentoId) {

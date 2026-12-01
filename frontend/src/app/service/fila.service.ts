@@ -45,6 +45,11 @@ export class FilaService {
     return this.http.post<ItemFila | null>(`${this.apiUrl}/medico/${medicoId}/chamar`, {});
   }
 
+  /** Chamada manual de uma fila específica, furando a regra 2:1 (null = fila vazia). */
+  chamarDaFila(medicoId: number, fila: 'preferencial' | 'normal'): Observable<ItemFila | null> {
+    return this.http.post<ItemFila | null>(`${this.apiUrl}/medico/${medicoId}/chamar-${fila}`, {});
+  }
+
   chamarDeNovo(medicoId: number): Observable<ItemFila> {
     return this.http.post<ItemFila>(`${this.apiUrl}/medico/${medicoId}/chamar-de-novo`, {});
   }

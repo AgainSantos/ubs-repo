@@ -50,11 +50,36 @@ public class FilaMedico {
      * se perderia (não daria para finalizar e ele voltaria para o check-in).
      */
     public ItemFila chamarProximo() {
+        garantirConsultorioLivre();
+        return iniciarAtendimento(proximoSegundoARegra(especial, preferencial, normal, preferenciaisSeguidos));
+    }
+
+    /**
+     * Chamada MANUAL: a recepção/médico escolhe de qual fila chamar, furando a regra 2:1.
+     * Dentro da fila escolhida continua valendo a ordem de chegada (e, na preferencial, o 80+ primeiro).
+     * A chamada conta na regra: chamar um normal zera a sequência de preferenciais seguidos.
+     * Retorna null se a fila escolhida estiver vazia.
+     */
+    public ItemFila chamarDaFila(boolean filaPreferencial) {
+        garantirConsultorioLivre();
+        ItemFila proximo;
+        if (filaPreferencial) {
+            proximo = !especial.isEmpty() ? especial.poll() : preferencial.poll();
+        } else {
+            proximo = normal.poll();
+        }
+        return iniciarAtendimento(proximo);
+    }
+
+    private void garantirConsultorioLivre() {
         if (emAtendimento != null) {
             throw new IllegalStateException("Finalize o atendimento de " + emAtendimento.getNomePaciente()
                     + " (" + emAtendimento.getSenha() + ") antes de chamar o próximo");
         }
-        ItemFila proximo = proximoSegundoARegra(especial, preferencial, normal, preferenciaisSeguidos);
+    }
+
+    /** Coloca o paciente em atendimento e atualiza a contagem da regra 2:1. */
+    private ItemFila iniciarAtendimento(ItemFila proximo) {
         if (proximo != null) {
             preferenciaisSeguidos = proximo.isPreferencial() ? preferenciaisSeguidos + 1 : 0;
             proximo.registrarChamada();

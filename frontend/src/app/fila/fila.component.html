@@ -106,10 +106,24 @@
       </section>
     </div>
 
-    <button mat-raised-button color="accent" (click)="chamar(fila)"
-            [disabled]="fila.aguardando.length === 0 || !!fila.emAtendimento">
-      <mat-icon>campaign</mat-icon> Chamar próximo
-    </button>
+    <div class="botoes-chamada">
+      <button mat-raised-button color="accent" (click)="chamar(fila)"
+              [disabled]="fila.aguardando.length === 0 || !!fila.emAtendimento"
+              title="Segue a regra automática: 2 preferenciais para cada normal">
+        <mat-icon>campaign</mat-icon> Chamar próximo (2:1)
+      </button>
+      <span class="manual">ou escolher a fila:</span>
+      <button mat-stroked-button class="btn-pref" (click)="chamarDaFila(fila, 'preferencial')"
+              [disabled]="fila.filaPreferencial.length === 0 || !!fila.emAtendimento"
+              title="Chama o primeiro da fila preferencial, furando a regra 2:1">
+        Chamar preferencial
+      </button>
+      <button mat-stroked-button class="btn-normal" (click)="chamarDaFila(fila, 'normal')"
+              [disabled]="fila.filaNormal.length === 0 || !!fila.emAtendimento"
+              title="Chama o primeiro da fila normal, furando a regra 2:1">
+        Chamar normal
+      </button>
+    </div>
     <span class="aviso" *ngIf="fila.emAtendimento && fila.aguardando.length > 0">
       Finalize o atendimento atual para chamar o próximo.
     </span>

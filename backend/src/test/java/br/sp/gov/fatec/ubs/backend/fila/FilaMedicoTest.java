@@ -200,4 +200,48 @@ class FilaMedicoTest {
         assertEquals(marcado, item.getDataHoraConsulta());
         assertNull(item(2, false).getDataHoraConsulta()); // construtor antigo continua funcionando
     }
+
+    @Test
+    void chamadaManualEscolheAFilaERespeitaOrdemDeChegada() {
+        FilaMedico fila = new FilaMedico();
+        fila.entrar(item(1, false));
+        fila.entrar(item(2, false));
+        fila.entrar(item(10, true));
+        fila.entrar(idoso80(80));
+
+        // pela regra 2:1 o próximo seria o 80+, mas a pessoa escolhe a fila normal
+        assertEquals(1L, fila.chamarDaFila(false).getAgendamentoId());
+        fila.finalizarAtendimento(1L);
+        // na preferencial manual, o 80+ continua na frente
+        assertEquals(80L, fila.chamarDaFila(true).getAgendamentoId());
+        fila.finalizarAtendimento(80L);
+        assertEquals(10L, fila.chamarDaFila(true).getAgendamentoId());
+        fila.finalizarAtendimento(10L);
+        assertNull(fila.chamarDaFila(true));          // preferencial vazia
+        assertEquals(1, fila.total());                // paciente 2 continua na normal
+    }
+
+    @Test
+    void chamadaManualContaNaRegraDoisParaUm() {
+        FilaMedico fila = new FilaMedico();
+        fila.entrar(item(10, true));
+        fila.entrar(item(11, true));
+        fila.entrar(item(12, true));
+        fila.entrar(item(1, false));
+
+        assertEquals(10L, chamarEFinalizar(fila));                 // automático: 1º preferencial
+        assertEquals(11L, fila.chamarDaFila(true).getAgendamentoId()); // manual: 2º preferencial seguido
+        fila.finalizarAtendimento(11L);
+        assertEquals(1L, chamarEFinalizar(fila));                  // automático: já foram 2 P -> vez do normal
+    }
+
+    @Test
+    void chamadaManualTambemExigeFinalizarOAtual() {
+        FilaMedico fila = new FilaMedico();
+        fila.entrar(item(1, false));
+        fila.entrar(item(10, true));
+        fila.chamarProximo();
+        assertThrows(IllegalStateException.class, () -> fila.chamarDaFila(false));
+        assertThrows(IllegalStateException.class, () -> fila.chamarDaFila(true));
+    }
 }

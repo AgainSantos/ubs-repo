@@ -123,6 +123,20 @@ export class FilaComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Chamada manual: a pessoa escolhe de qual fila chamar, furando a regra 2:1. */
+  chamarDaFila(fila: SituacaoFila, tipo: 'preferencial' | 'normal'): void {
+    this.filaService.chamarDaFila(fila.medicoId, tipo).subscribe({
+      next: item => {
+        this.mensagem(item ? `Chamando senha ${item.senha}: ${item.nomePaciente} (chamada manual)` : `Fila ${tipo} vazia`);
+        this.carregarFilas();
+      },
+      error: err => {
+        this.mensagem(err.error?.erro || 'Erro ao chamar');
+        this.carregarFilas();
+      }
+    });
+  }
+
   chamarDeNovo(item: ItemFila): void {
     this.filaService.chamarDeNovo(item.medicoId).subscribe({
       next: atual => {

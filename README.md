@@ -29,6 +29,10 @@ a cada **2 preferenciais** é chamado **1 normal**. O médico só pode chamar o 
   própria que é atendida antes dos outros preferenciais (a regra 2:1 com a fila normal continua valendo).
 - **Prioridades válidas:** o backend só aceita as prioridades da lista (`GET /api/fila/prioridades`);
   qualquer outro valor é recusado com erro 400.
+- **Chamada automática ou manual:** "Chamar próximo (2:1)" segue a regra automática; os botões
+  "Chamar preferencial" e "Chamar normal" deixam a recepção escolher a fila quando precisar
+  (ex.: muitos preferenciais esperando). Dentro da fila escolhida vale a ordem de chegada (80+ primeiro),
+  e a chamada manual também conta na regra 2:1.
 - **Paciente chamado que não aparece:** o médico pode **chamar de novo** a senha (a tela mostra
   quantas vezes já foi chamada) ou marcar **não compareceu**, que libera o consultório e marca o
   agendamento como FALTOU (em vez de REALIZADO).
@@ -48,6 +52,8 @@ Endpoints:
 | POST | `/api/fila/checkin/{agendamentoId}` | coloca o paciente no fim da fila (corpo opcional `{"prioridade":"Gestante"}`; 400 se a prioridade não for válida) |
 | GET | `/api/fila/prioridades` | lista de prioridades aceitas no check-in |
 | POST | `/api/fila/medico/{medicoId}/chamar` | tira o próximo da fila (204 se vazia, 409 se ainda há paciente em atendimento) |
+| POST | `/api/fila/medico/{medicoId}/chamar-preferencial` | chamada manual do primeiro da fila preferencial (204 se vazia, 409 se há alguém em atendimento) |
+| POST | `/api/fila/medico/{medicoId}/chamar-normal` | chamada manual do primeiro da fila normal (204 se vazia, 409 se há alguém em atendimento) |
 | GET | `/api/fila` | situação de todas as filas (`filaPreferencial`, `filaNormal` e `aguardando` na ordem de chamada) |
 | GET | `/api/fila/medico/{medicoId}` | situação da fila de um médico |
 | POST | `/api/fila/medico/{medicoId}/finalizar/{agendamentoId}` | médico terminou a consulta (agendamento vira REALIZADO) |

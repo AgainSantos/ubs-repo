@@ -107,11 +107,27 @@ public class FilaAtendimentoService {
         if (fila == null) {
             return null;
         }
-        ItemFila proximo = fila.chamarProximo();
-        if (proximo != null) {
-            agendamentosNaFila.remove(proximo.getAgendamentoId());
+        return tirarDaFila(fila.chamarProximo());
+    }
+
+    /**
+     * Chamada manual de uma fila específica (preferencial ou normal), furando a regra 2:1.
+     * Retorna null se essa fila estiver vazia; lança IllegalStateException se houver alguém em atendimento.
+     */
+    public synchronized ItemFila chamarDaFila(Long medicoId, boolean filaPreferencial) {
+        reiniciarSeMudouODia();
+        FilaMedico fila = filasPorMedico.get(medicoId);
+        if (fila == null) {
+            return null;
         }
-        return proximo;
+        return tirarDaFila(fila.chamarDaFila(filaPreferencial));
+    }
+
+    private ItemFila tirarDaFila(ItemFila chamado) {
+        if (chamado != null) {
+            agendamentosNaFila.remove(chamado.getAgendamentoId());
+        }
+        return chamado;
     }
 
     /** Médico terminou a consulta: libera o médico e o agendamento vira REALIZADO. */
