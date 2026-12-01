@@ -32,12 +32,16 @@ mat-card {
 
 .em-atendimento {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   padding: 8px 12px;
   margin: 8px 0;
   background: #e8f5e9;
   border-radius: 6px;
+
+  .chamadas { font-size: 0.85rem; color: #b26a00; font-weight: 600; }
+  .acoes { margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px; }
 }
 
 .proximo {

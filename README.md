@@ -29,6 +29,9 @@ a cada **2 preferenciais** é chamado **1 normal**. O médico só pode chamar o 
   própria que é atendida antes dos outros preferenciais (a regra 2:1 com a fila normal continua valendo).
 - **Prioridades válidas:** o backend só aceita as prioridades da lista (`GET /api/fila/prioridades`);
   qualquer outro valor é recusado com erro 400.
+- **Paciente chamado que não aparece:** o médico pode **chamar de novo** a senha (a tela mostra
+  quantas vezes já foi chamada) ou marcar **não compareceu**, que libera o consultório e marca o
+  agendamento como FALTOU (em vez de REALIZADO).
 - **Tempo de espera:** a tela mostra há quanto tempo cada paciente está esperando e destaca em
   vermelho quem passou de 30 minutos.
 
@@ -48,6 +51,8 @@ Endpoints:
 | GET | `/api/fila` | situação de todas as filas (`filaPreferencial`, `filaNormal` e `aguardando` na ordem de chamada) |
 | GET | `/api/fila/medico/{medicoId}` | situação da fila de um médico |
 | POST | `/api/fila/medico/{medicoId}/finalizar/{agendamentoId}` | médico terminou a consulta (agendamento vira REALIZADO) |
+| POST | `/api/fila/medico/{medicoId}/chamar-de-novo` | chama de novo a senha de quem está em atendimento (404 se ninguém) |
+| POST | `/api/fila/medico/{medicoId}/nao-compareceu/{agendamentoId}` | paciente chamado não apareceu (libera o médico e o agendamento vira FALTOU) |
 | DELETE | `/api/fila/{agendamentoId}` | paciente desistiu (sai da fila e o agendamento vira FALTOU) |
 
 Como testar: faça login como admin → **Agendamentos** → crie agendamentos para hoje →

@@ -116,12 +116,34 @@ public class FilaAtendimentoService {
 
     /** Médico terminou a consulta: libera o médico e o agendamento vira REALIZADO. */
     public synchronized void finalizarAtendimento(Long medicoId, Long agendamentoId) {
+        encerrarAtendimento(medicoId, agendamentoId, Agendamento.StatusAgendamento.REALIZADO);
+    }
+
+    /** Paciente chamado não apareceu no consultório: libera o médico e o agendamento vira FALTOU. */
+    public synchronized void naoCompareceu(Long medicoId, Long agendamentoId) {
+        encerrarAtendimento(medicoId, agendamentoId, Agendamento.StatusAgendamento.FALTOU);
+    }
+
+    /**
+     * Chama de novo a senha de quem está em atendimento com esse médico.
+     * Lança IllegalArgumentException se não houver ninguém em atendimento.
+     */
+    public synchronized ItemFila chamarDeNovo(Long medicoId) {
+        FilaMedico fila = filasPorMedico.get(medicoId);
+        ItemFila atual = fila == null ? null : fila.chamarDeNovo();
+        if (atual == null) {
+            throw new IllegalArgumentException("Nenhum paciente em atendimento com esse médico");
+        }
+        return atual;
+    }
+
+    private void encerrarAtendimento(Long medicoId, Long agendamentoId, Agendamento.StatusAgendamento novoStatus) {
         FilaMedico fila = filasPorMedico.get(medicoId);
         if (fila == null || !fila.finalizarAtendimento(agendamentoId)) {
             throw new IllegalArgumentException("Esse paciente não está em atendimento com esse médico");
         }
         agendamentoRepository.findById(agendamentoId).ifPresent(a -> {
-            a.setStatus(Agendamento.StatusAgendamento.REALIZADO);
+            a.setStatus(novoStatus);
             agendamentoRepository.save(a);
         });
     }

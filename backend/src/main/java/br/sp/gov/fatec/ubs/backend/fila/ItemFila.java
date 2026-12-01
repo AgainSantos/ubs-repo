@@ -25,6 +25,9 @@ public class ItemFila {
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private final LocalDateTime horaChegada;
 
+    /** Quantas vezes a senha já foi chamada no painel (0 enquanto espera na fila). */
+    private int vezesChamado = 0;
+
     public ItemFila(Long agendamentoId, Long medicoId, String nomePaciente, String nomeMedico,
                     String senha, boolean preferencial, String motivoPrioridade, LocalDateTime horaChegada) {
         this.agendamentoId = agendamentoId;
@@ -47,4 +50,8 @@ public class ItemFila {
     /** true para idosos 80+, que ficam à frente dos outros preferenciais. */
     public boolean isPrioridadeEspecial() { return IDOSO_80.equals(motivoPrioridade); }
     public LocalDateTime getHoraChegada() { return horaChegada; }
+    public int getVezesChamado() { return vezesChamado; }
+
+    /** Registra mais uma chamada da senha (primeira chamada ou "chamar de novo"). */
+    void registrarChamada() { vezesChamado++; }
 }

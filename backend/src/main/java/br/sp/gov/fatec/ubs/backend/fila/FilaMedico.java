@@ -57,9 +57,21 @@ public class FilaMedico {
         ItemFila proximo = proximoSegundoARegra(especial, preferencial, normal, preferenciaisSeguidos);
         if (proximo != null) {
             preferenciaisSeguidos = proximo.isPreferencial() ? preferenciaisSeguidos + 1 : 0;
+            proximo.registrarChamada();
         }
         emAtendimento = proximo;
         return proximo;
+    }
+
+    /**
+     * Chama de novo a senha de quem está em atendimento (o paciente não apareceu no consultório).
+     * Não mexe nas filas. Retorna null se não houver ninguém em atendimento.
+     */
+    public ItemFila chamarDeNovo() {
+        if (emAtendimento != null) {
+            emAtendimento.registrarChamada();
+        }
+        return emAtendimento;
     }
 
     /** Aplica a regra de chamada nas filas recebidas (tira o escolhido da fila dele). */
@@ -74,7 +86,7 @@ public class FilaMedico {
         return norm.poll();
     }
 
-    /** Encerra o atendimento atual, se for desse agendamento. */
+    /** Libera o médico (consulta realizada ou paciente não compareceu), se for desse agendamento. */
     public boolean finalizarAtendimento(Long agendamentoId) {
         if (emAtendimento != null && emAtendimento.getAgendamentoId().equals(agendamentoId)) {
             emAtendimento = null;

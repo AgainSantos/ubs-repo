@@ -57,6 +57,27 @@ public class FilaAtendimentoController {
         }
     }
 
+    /** Chama de novo a senha de quem está em atendimento. 404 = ninguém em atendimento. */
+    @PostMapping("/medico/{medicoId}/chamar-de-novo")
+    public ResponseEntity<?> chamarDeNovo(@PathVariable Long medicoId) {
+        try {
+            return ResponseEntity.ok(filaService.chamarDeNovo(medicoId));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(404).body(Map.of("erro", e.getMessage()));
+        }
+    }
+
+    /** Paciente chamado não apareceu: libera o médico e o agendamento vira FALTOU. */
+    @PostMapping("/medico/{medicoId}/nao-compareceu/{agendamentoId}")
+    public ResponseEntity<?> naoCompareceu(@PathVariable Long medicoId, @PathVariable Long agendamentoId) {
+        try {
+            filaService.naoCompareceu(medicoId, agendamentoId);
+            return ResponseEntity.ok().build();
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(404).body(Map.of("erro", e.getMessage()));
+        }
+    }
+
     @GetMapping("/medico/{medicoId}")
     public ResponseEntity<Map<String, Object>> situacao(@PathVariable Long medicoId) {
         return ResponseEntity.ok(filaService.situacao(medicoId));

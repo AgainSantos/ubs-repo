@@ -114,6 +114,36 @@ class FilaMedicoTest {
     }
 
     @Test
+    void chamarDeNovoContaAsChamadasSemMexerNaFila() {
+        FilaMedico fila = new FilaMedico();
+        assertNull(fila.chamarDeNovo());           // ninguém em atendimento
+
+        fila.entrar(item(1, false));
+        fila.entrar(item(2, false));
+        ItemFila chamado = fila.chamarProximo();
+        assertEquals(1, chamado.getVezesChamado());
+
+        assertSame(chamado, fila.chamarDeNovo());
+        assertSame(chamado, fila.chamarDeNovo());
+        assertEquals(3, chamado.getVezesChamado());
+        assertEquals(1, fila.total());              // paciente 2 continua esperando
+        assertEquals(0, fila.listaNormal().get(0).getVezesChamado());
+    }
+
+    @Test
+    void naoCompareceuLiberaOMedicoParaOProximo() {
+        FilaMedico fila = new FilaMedico();
+        fila.entrar(item(1, false));
+        fila.entrar(item(2, false));
+        fila.chamarProximo();
+        fila.chamarDeNovo();
+
+        // "não compareceu" libera o médico do mesmo jeito que finalizar (o status FALTOU é gravado no service)
+        assertTrue(fila.finalizarAtendimento(1L));
+        assertEquals(2L, fila.chamarProximo().getAgendamentoId());
+    }
+
+    @Test
     void ordemDeChamadaNaoAlteraAFila() {
         FilaMedico fila = new FilaMedico();
         fila.entrar(item(1, true));

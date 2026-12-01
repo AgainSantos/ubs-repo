@@ -12,6 +12,7 @@ export interface ItemFila {
   prioridadeEspecial: boolean;   // idoso 80+: passa na frente dos outros preferenciais
   motivoPrioridade: string | null;
   horaChegada: string;
+  vezesChamado: number;          // quantas vezes a senha foi chamada (0 enquanto espera)
 }
 
 export interface SituacaoFila {
@@ -41,6 +42,14 @@ export class FilaService {
 
   chamarProximo(medicoId: number): Observable<ItemFila | null> {
     return this.http.post<ItemFila | null>(`${this.apiUrl}/medico/${medicoId}/chamar`, {});
+  }
+
+  chamarDeNovo(medicoId: number): Observable<ItemFila> {
+    return this.http.post<ItemFila>(`${this.apiUrl}/medico/${medicoId}/chamar-de-novo`, {});
+  }
+
+  naoCompareceu(medicoId: number, agendamentoId: number): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/medico/${medicoId}/nao-compareceu/${agendamentoId}`, {});
   }
 
   finalizar(medicoId: number, agendamentoId: number): Observable<void> {

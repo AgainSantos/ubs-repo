@@ -39,9 +39,20 @@
   </mat-card-subtitle>
   <mat-card-content>
     <div class="em-atendimento" *ngIf="fila.emAtendimento as atual">
-      <span class="senha" [class.pref]="atual.preferencial">{{ atual.senha }}</span>
+      <span class="senha" [class.pref]="atual.preferencial" [class.especial]="atual.prioridadeEspecial">{{ atual.senha }}</span>
       <span>Em atendimento: <strong>{{ atual.nomePaciente }}</strong></span>
-      <button mat-button color="primary" (click)="finalizar(atual)">Finalizar</button>
+      <span class="chamadas" *ngIf="atual.vezesChamado > 1">chamado {{ atual.vezesChamado }}x</span>
+      <span class="acoes">
+        <button mat-button color="primary" (click)="finalizar(atual)" title="Consulta realizada">
+          <mat-icon>check_circle</mat-icon> Finalizar
+        </button>
+        <button mat-button (click)="chamarDeNovo(atual)" title="Paciente ainda não entrou no consultório">
+          <mat-icon>replay</mat-icon> Chamar de novo
+        </button>
+        <button mat-button color="warn" (click)="naoCompareceu(atual)" title="Paciente não apareceu: marca falta">
+          <mat-icon>person_off</mat-icon> Não compareceu
+        </button>
+      </span>
     </div>
 
     <p class="proximo" *ngIf="fila.aguardando[0] as prox">

@@ -121,6 +121,26 @@ export class FilaComponent implements OnInit, OnDestroy {
     });
   }
 
+  chamarDeNovo(item: ItemFila): void {
+    this.filaService.chamarDeNovo(item.medicoId).subscribe({
+      next: atual => {
+        this.mensagem(`Chamando novamente senha ${atual.senha}: ${atual.nomePaciente} (${atual.vezesChamado}ª chamada)`);
+        this.carregarFilas();
+      },
+      error: err => this.mensagem(err.error?.erro || 'Erro ao chamar de novo')
+    });
+  }
+
+  naoCompareceu(item: ItemFila): void {
+    if (!confirm(`${item.nomePaciente} (${item.senha}) não compareceu? O agendamento será marcado como falta.`)) {
+      return;
+    }
+    this.filaService.naoCompareceu(item.medicoId, item.agendamentoId).subscribe({
+      next: () => { this.mensagem(`${item.nomePaciente} não compareceu (falta)`); this.carregar(); },
+      error: err => this.mensagem(err.error?.erro || 'Erro ao registrar falta')
+    });
+  }
+
   remover(item: ItemFila): void {
     this.filaService.remover(item.agendamentoId).subscribe({
       next: () => { this.mensagem(`${item.nomePaciente} saiu da fila (falta)`); this.carregar(); },
