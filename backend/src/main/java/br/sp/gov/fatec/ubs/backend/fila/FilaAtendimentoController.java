@@ -35,24 +35,13 @@ public class FilaAtendimentoController {
         }
     }
 
-    /** Médico chama o próximo. 204 = fila vazia; 409 = ainda tem paciente em atendimento. */
-    @PostMapping("/medico/{medicoId}/chamar")
-    public ResponseEntity<?> chamarProximo(@PathVariable Long medicoId) {
-        try {
-            ItemFila proximo = filaService.chamarProximo(medicoId);
-            return proximo == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(proximo);
-        } catch (IllegalStateException e) {
-            return ResponseEntity.status(409).body(Map.of("erro", e.getMessage()));
-        }
-    }
-
-    /** Chamada manual da fila preferencial (fura a regra 2:1). 204 = fila vazia; 409 = alguém em atendimento. */
+    /** Chama o primeiro da fila preferencial (80+ primeiro). 204 = fila vazia; 409 = alguém em atendimento. */
     @PostMapping("/medico/{medicoId}/chamar-preferencial")
     public ResponseEntity<?> chamarPreferencial(@PathVariable Long medicoId) {
         return chamarDaFila(medicoId, true);
     }
 
-    /** Chamada manual da fila normal (fura a regra 2:1). 204 = fila vazia; 409 = alguém em atendimento. */
+    /** Chama o primeiro da fila normal. 204 = fila vazia; 409 = alguém em atendimento. */
     @PostMapping("/medico/{medicoId}/chamar-normal")
     public ResponseEntity<?> chamarNormal(@PathVariable Long medicoId) {
         return chamarDaFila(medicoId, false);

@@ -83,7 +83,7 @@ export class FilaComponent implements OnInit, OnDestroy {
 
   /** Agendamentos de hoje que ainda não estão em nenhuma fila. */
   get disponiveisParaCheckin(): Agendamento[] {
-    const naFila = new Set(this.filas.flatMap(f => f.aguardando.map(i => i.agendamentoId)));
+    const naFila = new Set(this.filas.flatMap(f => this.aguardando(f).map(i => i.agendamentoId)));
     const atendidos = new Set(this.filas.map(f => f.emAtendimento?.agendamentoId));
     return this.agendamentosDeHoje.filter(a => !naFila.has(a.id) && !atendidos.has(a.id));
   }
@@ -102,19 +102,6 @@ export class FilaComponent implements OnInit, OnDestroy {
     });
   }
 
-  chamar(fila: SituacaoFila): void {
-    this.filaService.chamarProximo(fila.medicoId).subscribe({
-      next: item => {
-        this.mensagem(item ? `Chamando senha ${item.senha}: ${item.nomePaciente}` : 'Fila vazia');
-        this.carregarFilas();
-      },
-      error: err => {
-        this.mensagem(err.error?.erro || 'Erro ao chamar próximo');
-        this.carregarFilas();
-      }
-    });
-  }
-
   finalizar(item: ItemFila): void {
     this.filaService.finalizar(item.medicoId, item.agendamentoId).subscribe({
       // recarrega também os agendamentos: senão o paciente (agora REALIZADO) volta a aparecer no check-in
@@ -123,11 +110,11 @@ export class FilaComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** Chamada manual: a pessoa escolhe de qual fila chamar, furando a regra 2:1. */
+  /** A recepção escolhe de qual fila chamar; vem o primeiro dessa fila (ordem de chegada). */
   chamarDaFila(fila: SituacaoFila, tipo: 'preferencial' | 'normal'): void {
     this.filaService.chamarDaFila(fila.medicoId, tipo).subscribe({
       next: item => {
-        this.mensagem(item ? `Chamando senha ${item.senha}: ${item.nomePaciente} (chamada manual)` : `Fila ${tipo} vazia`);
+        this.mensagem(item ? `Chamando senha ${item.senha}: ${item.nomePaciente}` : `Fila ${tipo} vazia`);
         this.carregarFilas();
       },
       error: err => {
@@ -164,8 +151,13 @@ export class FilaComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Todos que estão esperando nas duas filas desse médico. */
+  aguardando(fila: SituacaoFila): ItemFila[] {
+    return [...fila.filaPreferencial, ...fila.filaNormal];
+  }
+
   nomeMedico(fila: SituacaoFila): string {
-    return fila.emAtendimento?.nomeMedico || fila.aguardando[0]?.nomeMedico || `Médico ${fila.medicoId}`;
+    return fila.emAtendimento?.nomeMedico || this.aguardando(fila)[0]?.nomeMedico || `Médico ${fila.medicoId}`;
   }
 
   // trackBy: evita recriar a lista inteira a cada atualização automática

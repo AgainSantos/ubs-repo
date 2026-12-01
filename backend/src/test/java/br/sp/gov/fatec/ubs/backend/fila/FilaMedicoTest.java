@@ -9,6 +9,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class FilaMedicoTest {
 
+    private static final boolean PREFERENCIAL = true;
+    private static final boolean NORMAL = false;
+
     private ItemFila item(long id, boolean preferencial) {
         return new ItemFila(id, 1L, "Paciente " + id, "Dr. Teste",
                 (preferencial ? "P" : "N") + id, preferencial, preferencial ? "Idoso (60+)" : null, LocalDateTime.now());
@@ -19,33 +22,97 @@ class FilaMedicoTest {
                 "P" + id, true, ItemFila.IDOSO_80, LocalDateTime.now());
     }
 
+    /** Chama o primeiro da fila escolhida e já finaliza o atendimento (o médico só chama outro depois de finalizar). */
+    private Long chamarEFinalizar(FilaMedico fila, boolean filaPreferencial) {
+        ItemFila chamado = fila.chamarDaFila(filaPreferencial);
+        if (chamado == null) {
+            return null;
+        }
+        fila.finalizarAtendimento(chamado.getAgendamentoId());
+        return chamado.getAgendamentoId();
+    }
+
+    private List<Long> ids(List<ItemFila> itens) {
+        return itens.stream().map(ItemFila::getAgendamentoId).toList();
+    }
+
+    // ---------- FIFO: ordem de chegada ----------
+
+    @Test
+    void filaNormalRespeitaOrdemDeChegada() {
+        FilaMedico fila = new FilaMedico();
+        fila.entrar(item(1, false));
+        fila.entrar(item(2, false));
+        fila.entrar(item(3, false));
+
+        assertEquals(1L, chamarEFinalizar(fila, NORMAL));
+        assertEquals(2L, chamarEFinalizar(fila, NORMAL));
+        assertEquals(3L, chamarEFinalizar(fila, NORMAL));
+        assertNull(fila.chamarDaFila(NORMAL));        // fila vazia
+    }
+
+    @Test
+    void filaPreferencialRespeitaOrdemDeChegada() {
+        FilaMedico fila = new FilaMedico();
+        fila.entrar(item(10, true));
+        fila.entrar(item(11, true));
+        fila.entrar(item(12, true));
+
+        assertEquals(10L, chamarEFinalizar(fila, PREFERENCIAL));
+        assertEquals(11L, chamarEFinalizar(fila, PREFERENCIAL));
+        assertEquals(12L, chamarEFinalizar(fila, PREFERENCIAL));
+        assertNull(fila.chamarDaFila(PREFERENCIAL));
+    }
+
+    @Test
+    void separaPacientesNasDuasFilas() {
+        FilaMedico fila = new FilaMedico();
+        fila.entrar(item(1, false));
+        fila.entrar(item(10, true));
+        fila.entrar(item(2, false));
+        assertEquals(List.of(10L), ids(fila.listaPreferencial()));
+        assertEquals(List.of(1L, 2L), ids(fila.listaNormal()));
+    }
+
+    @Test
+    void recepcaoEscolheDeQualFilaChamar() {
+        FilaMedico fila = new FilaMedico();
+        fila.entrar(item(10, true));
+        fila.entrar(item(1, false));
+        fila.entrar(item(11, true));
+
+        // mesmo com preferenciais esperando, a recepção pode chamar a normal
+        assertEquals(1L, chamarEFinalizar(fila, NORMAL));
+        assertEquals(10L, chamarEFinalizar(fila, PREFERENCIAL));
+        assertNull(fila.chamarDaFila(NORMAL));        // normal vazia: não "pula" para a preferencial
+        assertEquals(1, fila.total());                // P11 continua esperando
+    }
+
+    @Test
+    void listasNaoAlteramAFila() {
+        FilaMedico fila = new FilaMedico();
+        fila.entrar(item(1, true));
+        fila.entrar(item(2, false));
+        fila.listaPreferencial().clear();             // mexer na cópia não mexe na fila
+        fila.listaNormal().clear();
+        assertEquals(2, fila.total());
+    }
+
+    // ---------- Idoso 80+ ----------
+
     @Test
     void idoso80PassaNaFrenteDosOutrosPreferenciais() {
         FilaMedico fila = new FilaMedico();
         fila.entrar(item(10, true));     // preferencial que chegou primeiro
-        fila.entrar(item(1, false));
         fila.entrar(idoso80(80));        // 80+ chegou depois
         fila.entrar(item(11, true));
         fila.entrar(idoso80(81));
 
-        // na vez do preferencial, os 80+ (por ordem de chegada) vão antes; a regra 2:1 continua valendo
-        List<Long> esperado = List.of(80L, 81L, 1L, 10L, 11L);
-        assertEquals(esperado, fila.ordemDeChamada().stream().map(ItemFila::getAgendamentoId).toList());
-        assertEquals(List.of(80L, 81L, 10L, 11L),
-                fila.listaPreferencial().stream().map(ItemFila::getAgendamentoId).toList());
-        for (Long id : esperado) {
-            assertEquals(id, chamarEFinalizar(fila));
+        // 80+ primeiro (entre eles, ordem de chegada); depois os outros preferenciais
+        assertEquals(List.of(80L, 81L, 10L, 11L), ids(fila.listaPreferencial()));
+        for (Long id : List.of(80L, 81L, 10L, 11L)) {
+            assertEquals(id, chamarEFinalizar(fila, PREFERENCIAL));
         }
-    }
-
-    @Test
-    void recusaPrioridadeQueNaoEstaNaLista() {
-        assertTrue(FilaAtendimentoService.prioridadeValida(null));
-        assertTrue(FilaAtendimentoService.prioridadeValida(""));
-        assertTrue(FilaAtendimentoService.prioridadeValida("Idoso (80+)"));
-        assertFalse(FilaAtendimentoService.prioridadeValida("abc"));
-        assertFalse(FilaAtendimentoService.prioridadeValida("VIP"));
-        assertThrows(IllegalArgumentException.class, () -> FilaAtendimentoService.motivoPrioridade("abc"));
     }
 
     @Test
@@ -55,62 +122,36 @@ class FilaMedicoTest {
         fila.entrar(item(10, true));
         assertTrue(fila.remover(80L));
         assertEquals(1, fila.tamanhoPreferencial());
-        assertEquals(10L, chamarEFinalizar(fila));
+        assertEquals(10L, chamarEFinalizar(fila, PREFERENCIAL));
     }
 
-    /** Chama o próximo e já finaliza o atendimento dele (o médico só chama outro depois de finalizar). */
-    private Long chamarEFinalizar(FilaMedico fila) {
-        ItemFila proximo = fila.chamarProximo();
-        if (proximo == null) {
-            return null;
-        }
-        fila.finalizarAtendimento(proximo.getAgendamentoId());
-        return proximo.getAgendamentoId();
-    }
+    // ---------- Atendimento ----------
 
     @Test
-    void filaNormalRespeitaOrdemDeChegada() {
-        FilaMedico fila = new FilaMedico();
-        fila.entrar(item(1, false));
-        fila.entrar(item(2, false));
-        fila.entrar(item(3, false));
-
-        assertEquals(1L, chamarEFinalizar(fila));
-        assertEquals(2L, chamarEFinalizar(fila));
-        assertEquals(3L, chamarEFinalizar(fila));
-        assertNull(fila.chamarProximo());
-    }
-
-    @Test
-    void naoChamaProximoSemFinalizarOAtual() {
-        FilaMedico fila = new FilaMedico();
-        fila.entrar(item(1, false));
-        fila.entrar(item(2, false));
-        fila.chamarProximo();
-
-        assertThrows(IllegalStateException.class, fila::chamarProximo);
-        assertEquals(1L, fila.getEmAtendimento().getAgendamentoId()); // paciente 1 não se perdeu
-        assertEquals(1, fila.total());                                 // paciente 2 continua esperando
-
-        assertTrue(fila.finalizarAtendimento(1L));
-        assertEquals(2L, fila.chamarProximo().getAgendamentoId());
-    }
-
-    @Test
-    void chamaDoisPreferenciaisParaCadaNormal() {
+    void naoChamaOutroSemFinalizarOAtual() {
         FilaMedico fila = new FilaMedico();
         fila.entrar(item(1, false));
         fila.entrar(item(2, false));
         fila.entrar(item(10, true));
-        fila.entrar(item(11, true));
-        fila.entrar(item(12, true));
+        fila.chamarDaFila(NORMAL);
 
-        // P10, P11, N1, P12, N2
-        List<Long> esperado = List.of(10L, 11L, 1L, 12L, 2L);
-        assertEquals(esperado, fila.ordemDeChamada().stream().map(ItemFila::getAgendamentoId).toList());
-        for (Long id : esperado) {
-            assertEquals(id, chamarEFinalizar(fila));
-        }
+        assertThrows(IllegalStateException.class, () -> fila.chamarDaFila(NORMAL));
+        assertThrows(IllegalStateException.class, () -> fila.chamarDaFila(PREFERENCIAL));
+        assertEquals(1L, fila.getEmAtendimento().getAgendamentoId()); // paciente 1 não se perdeu
+        assertEquals(2, fila.total());                                 // os outros continuam esperando
+
+        assertTrue(fila.finalizarAtendimento(1L));
+        assertEquals(2L, fila.chamarDaFila(NORMAL).getAgendamentoId());
+    }
+
+    @Test
+    void finalizarLiberaOMedico() {
+        FilaMedico fila = new FilaMedico();
+        fila.entrar(item(1, false));
+        fila.chamarDaFila(NORMAL);
+        assertFalse(fila.finalizarAtendimento(99L));
+        assertTrue(fila.finalizarAtendimento(1L));
+        assertNull(fila.getEmAtendimento());
     }
 
     @Test
@@ -120,7 +161,7 @@ class FilaMedicoTest {
 
         fila.entrar(item(1, false));
         fila.entrar(item(2, false));
-        ItemFila chamado = fila.chamarProximo();
+        ItemFila chamado = fila.chamarDaFila(NORMAL);
         assertEquals(1, chamado.getVezesChamado());
 
         assertSame(chamado, fila.chamarDeNovo());
@@ -135,31 +176,12 @@ class FilaMedicoTest {
         FilaMedico fila = new FilaMedico();
         fila.entrar(item(1, false));
         fila.entrar(item(2, false));
-        fila.chamarProximo();
+        fila.chamarDaFila(NORMAL);
         fila.chamarDeNovo();
 
         // "não compareceu" libera o médico do mesmo jeito que finalizar (o status FALTOU é gravado no service)
         assertTrue(fila.finalizarAtendimento(1L));
-        assertEquals(2L, fila.chamarProximo().getAgendamentoId());
-    }
-
-    @Test
-    void ordemDeChamadaNaoAlteraAFila() {
-        FilaMedico fila = new FilaMedico();
-        fila.entrar(item(1, true));
-        fila.entrar(item(2, false));
-        fila.ordemDeChamada();
-        assertEquals(2, fila.total());
-    }
-
-    @Test
-    void finalizarLiberaOMedico() {
-        FilaMedico fila = new FilaMedico();
-        fila.entrar(item(1, false));
-        fila.chamarProximo();
-        assertFalse(fila.finalizarAtendimento(99L));
-        assertTrue(fila.finalizarAtendimento(1L));
-        assertNull(fila.getEmAtendimento());
+        assertEquals(2L, fila.chamarDaFila(NORMAL).getAgendamentoId());
     }
 
     @Test
@@ -169,8 +191,10 @@ class FilaMedicoTest {
         fila.entrar(item(2, false));
         assertTrue(fila.remover(1L));
         assertFalse(fila.remover(99L));
-        assertEquals(2L, fila.chamarProximo().getAgendamentoId());
+        assertEquals(2L, fila.chamarDaFila(NORMAL).getAgendamentoId());
     }
+
+    // ---------- Prioridade no check-in ----------
 
     @Test
     void preferencialSoQuandoARecepcaoEscolhe() {
@@ -183,13 +207,13 @@ class FilaMedicoTest {
     }
 
     @Test
-    void separaPacientesNasDuasFilas() {
-        FilaMedico fila = new FilaMedico();
-        fila.entrar(item(1, false));
-        fila.entrar(item(10, true));
-        fila.entrar(item(2, false));
-        assertEquals(List.of(10L), fila.listaPreferencial().stream().map(ItemFila::getAgendamentoId).toList());
-        assertEquals(List.of(1L, 2L), fila.listaNormal().stream().map(ItemFila::getAgendamentoId).toList());
+    void recusaPrioridadeQueNaoEstaNaLista() {
+        assertTrue(FilaAtendimentoService.prioridadeValida(null));
+        assertTrue(FilaAtendimentoService.prioridadeValida(""));
+        assertTrue(FilaAtendimentoService.prioridadeValida("Idoso (80+)"));
+        assertFalse(FilaAtendimentoService.prioridadeValida("abc"));
+        assertFalse(FilaAtendimentoService.prioridadeValida("VIP"));
+        assertThrows(IllegalArgumentException.class, () -> FilaAtendimentoService.motivoPrioridade("abc"));
     }
 
     @Test
@@ -199,49 +223,5 @@ class FilaMedicoTest {
                 LocalDateTime.now(), marcado);
         assertEquals(marcado, item.getDataHoraConsulta());
         assertNull(item(2, false).getDataHoraConsulta()); // construtor antigo continua funcionando
-    }
-
-    @Test
-    void chamadaManualEscolheAFilaERespeitaOrdemDeChegada() {
-        FilaMedico fila = new FilaMedico();
-        fila.entrar(item(1, false));
-        fila.entrar(item(2, false));
-        fila.entrar(item(10, true));
-        fila.entrar(idoso80(80));
-
-        // pela regra 2:1 o próximo seria o 80+, mas a pessoa escolhe a fila normal
-        assertEquals(1L, fila.chamarDaFila(false).getAgendamentoId());
-        fila.finalizarAtendimento(1L);
-        // na preferencial manual, o 80+ continua na frente
-        assertEquals(80L, fila.chamarDaFila(true).getAgendamentoId());
-        fila.finalizarAtendimento(80L);
-        assertEquals(10L, fila.chamarDaFila(true).getAgendamentoId());
-        fila.finalizarAtendimento(10L);
-        assertNull(fila.chamarDaFila(true));          // preferencial vazia
-        assertEquals(1, fila.total());                // paciente 2 continua na normal
-    }
-
-    @Test
-    void chamadaManualContaNaRegraDoisParaUm() {
-        FilaMedico fila = new FilaMedico();
-        fila.entrar(item(10, true));
-        fila.entrar(item(11, true));
-        fila.entrar(item(12, true));
-        fila.entrar(item(1, false));
-
-        assertEquals(10L, chamarEFinalizar(fila));                 // automático: 1º preferencial
-        assertEquals(11L, fila.chamarDaFila(true).getAgendamentoId()); // manual: 2º preferencial seguido
-        fila.finalizarAtendimento(11L);
-        assertEquals(1L, chamarEFinalizar(fila));                  // automático: já foram 2 P -> vez do normal
-    }
-
-    @Test
-    void chamadaManualTambemExigeFinalizarOAtual() {
-        FilaMedico fila = new FilaMedico();
-        fila.entrar(item(1, false));
-        fila.entrar(item(10, true));
-        fila.chamarProximo();
-        assertThrows(IllegalStateException.class, () -> fila.chamarDaFila(false));
-        assertThrows(IllegalStateException.class, () -> fila.chamarDaFila(true));
     }
 }

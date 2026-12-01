@@ -17,16 +17,13 @@ mat-card {
   color: #555;
 }
 
-.botoes-chamada {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
+/* Botão "Chamar" no fim de cada coluna, na cor da fila */
+.btn-chamar {
+  width: 100%;
+  margin-top: 10px;
 
-  .manual { font-size: 0.85rem; color: #666; margin-left: 8px; }
-  .btn-pref:not(.mat-mdc-button-disabled) { color: #ef6c00; border-color: #ef6c00; }
-  .btn-normal:not(.mat-mdc-button-disabled) { color: #1976d2; border-color: #1976d2; }
-  .mat-mdc-button-disabled { color: #9e9e9e !important; border-color: #e0e0e0 !important; }
+  &.btn-pref:not(.mat-mdc-button-disabled) { background: #ef6c00; color: #fff; }
+  &.btn-normal:not(.mat-mdc-button-disabled) { background: #1976d2; color: #fff; }
 }
 
 .aviso {
@@ -60,9 +57,12 @@ mat-card {
 
 .proximo {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   font-weight: 500;
+
+  .separador { color: #999; margin: 0 4px; }
 }
 
 .duas-filas {

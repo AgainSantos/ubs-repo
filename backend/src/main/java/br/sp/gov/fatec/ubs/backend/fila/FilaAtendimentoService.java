@@ -98,20 +98,7 @@ public class FilaAtendimentoService {
     }
 
     /**
-     * Médico chama o próximo paciente da sua fila. Retorna null se a fila estiver vazia.
-     * Lança IllegalStateException se ainda houver alguém em atendimento com esse médico.
-     */
-    public synchronized ItemFila chamarProximo(Long medicoId) {
-        reiniciarSeMudouODia();
-        FilaMedico fila = filasPorMedico.get(medicoId);
-        if (fila == null) {
-            return null;
-        }
-        return tirarDaFila(fila.chamarProximo());
-    }
-
-    /**
-     * Chamada manual de uma fila específica (preferencial ou normal), furando a regra 2:1.
+     * Chama o primeiro paciente da fila escolhida pela recepção (preferencial ou normal).
      * Retorna null se essa fila estiver vazia; lança IllegalStateException se houver alguém em atendimento.
      */
     public synchronized ItemFila chamarDaFila(Long medicoId, boolean filaPreferencial) {
@@ -120,10 +107,7 @@ public class FilaAtendimentoService {
         if (fila == null) {
             return null;
         }
-        return tirarDaFila(fila.chamarDaFila(filaPreferencial));
-    }
-
-    private ItemFila tirarDaFila(ItemFila chamado) {
+        ItemFila chamado = fila.chamarDaFila(filaPreferencial);
         if (chamado != null) {
             agendamentosNaFila.remove(chamado.getAgendamentoId());
         }
@@ -177,13 +161,12 @@ public class FilaAtendimentoService {
         });
     }
 
-    /** Situação da fila de um médico: quem está sendo atendido e a ordem de quem vem depois. */
+    /** Situação da fila de um médico: quem está sendo atendido e quem espera em cada fila. */
     public synchronized Map<String, Object> situacao(Long medicoId) {
         FilaMedico fila = filasPorMedico.getOrDefault(medicoId, new FilaMedico());
         Map<String, Object> resposta = new LinkedHashMap<>();
         resposta.put("medicoId", medicoId);
         resposta.put("emAtendimento", fila.getEmAtendimento());
-        resposta.put("aguardando", fila.ordemDeChamada());
         resposta.put("filaPreferencial", fila.listaPreferencial());
         resposta.put("filaNormal", fila.listaNormal());
         resposta.put("totalPreferencial", fila.tamanhoPreferencial());

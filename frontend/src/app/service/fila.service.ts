@@ -19,7 +19,6 @@ export interface ItemFila {
 export interface SituacaoFila {
   medicoId: number;
   emAtendimento: ItemFila | null;
-  aguardando: ItemFila[];        // ordem em que serão chamados (as duas filas juntas)
   filaPreferencial: ItemFila[];  // só preferenciais: primeiro os 80+, depois os demais (por chegada)
   filaNormal: ItemFila[];        // só normais, por ordem de chegada
   totalPreferencial: number;
@@ -41,11 +40,7 @@ export class FilaService {
     return this.http.post<ItemFila>(`${this.apiUrl}/checkin/${agendamentoId}`, { prioridade: prioridade || null });
   }
 
-  chamarProximo(medicoId: number): Observable<ItemFila | null> {
-    return this.http.post<ItemFila | null>(`${this.apiUrl}/medico/${medicoId}/chamar`, {});
-  }
-
-  /** Chamada manual de uma fila específica, furando a regra 2:1 (null = fila vazia). */
+  /** Chama o primeiro da fila escolhida pela recepção (null = fila vazia). */
   chamarDaFila(medicoId: number, fila: 'preferencial' | 'normal'): Observable<ItemFila | null> {
     return this.http.post<ItemFila | null>(`${this.apiUrl}/medico/${medicoId}/chamar-${fila}`, {});
   }
