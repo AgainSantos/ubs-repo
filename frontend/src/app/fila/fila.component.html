@@ -9,7 +9,7 @@
         <mat-label>Agendamento de hoje</mat-label>
         <mat-select [(ngModel)]="agendamentoSelecionado">
           <mat-option *ngFor="let a of disponiveisParaCheckin; trackBy: porId" [value]="a.id">
-            {{ hora(a.dataHoraConsulta) }} – {{ a.paciente.nomeCompleto }} (Dr(a). {{ a.medico.nomeCompleto }})
+            {{ a.paciente.nomeCompleto }} – {{ dataHora(a.dataHoraConsulta) }} (Dr(a). {{ a.medico.nomeCompleto }})
           </mat-option>
         </mat-select>
       </mat-form-field>
@@ -41,6 +41,7 @@
     <div class="em-atendimento" *ngIf="fila.emAtendimento as atual">
       <span class="senha" [class.pref]="atual.preferencial" [class.especial]="atual.prioridadeEspecial">{{ atual.senha }}</span>
       <span>Em atendimento: <strong>{{ atual.nomePaciente }}</strong></span>
+      <span class="consulta" *ngIf="atual.dataHoraConsulta">consulta {{ dataHora(atual.dataHoraConsulta) }}</span>
       <span class="chamadas" *ngIf="atual.vezesChamado > 1">chamado {{ atual.vezesChamado }}x</span>
       <span class="acoes">
         <button mat-button color="primary" (click)="finalizar(atual)" title="Consulta realizada">
@@ -66,11 +67,16 @@
         <ol class="lista">
           <li *ngFor="let item of fila.filaPreferencial; trackBy: porAgendamento">
             <span class="senha pref" [class.especial]="item.prioridadeEspecial">{{ item.senha }}</span>
-            <span class="nome">{{ item.nomePaciente }}</span>
-            <span class="motivo" [class.especial]="item.prioridadeEspecial">{{ item.motivoPrioridade }}</span>
-            <span class="chegada" [class.demorando]="esperaLonga(item)" [title]="'chegou ' + hora(item.horaChegada)">
-              esperando {{ textoEspera(item) }}
-            </span>
+            <div class="info">
+              <div>
+                <span class="nome">{{ item.nomePaciente }}</span>
+                <span class="motivo" [class.especial]="item.prioridadeEspecial">{{ item.motivoPrioridade }}</span>
+              </div>
+              <div class="detalhes">
+                <span *ngIf="item.dataHoraConsulta">consulta {{ dataHora(item.dataHoraConsulta) }} · </span>
+                <span class="chegada" [class.demorando]="esperaLonga(item)" [title]="'chegou ' + hora(item.horaChegada)">esperando {{ textoEspera(item) }}</span>
+              </div>
+            </div>
             <button mat-icon-button color="warn" (click)="remover(item)" title="Desistiu / faltou">
               <mat-icon>person_remove</mat-icon>
             </button>
@@ -84,10 +90,13 @@
         <ol class="lista">
           <li *ngFor="let item of fila.filaNormal; trackBy: porAgendamento">
             <span class="senha">{{ item.senha }}</span>
-            <span class="nome">{{ item.nomePaciente }}</span>
-            <span class="chegada" [class.demorando]="esperaLonga(item)" [title]="'chegou ' + hora(item.horaChegada)">
-              esperando {{ textoEspera(item) }}
-            </span>
+            <div class="info">
+              <div><span class="nome">{{ item.nomePaciente }}</span></div>
+              <div class="detalhes">
+                <span *ngIf="item.dataHoraConsulta">consulta {{ dataHora(item.dataHoraConsulta) }} · </span>
+                <span class="chegada" [class.demorando]="esperaLonga(item)" [title]="'chegou ' + hora(item.horaChegada)">esperando {{ textoEspera(item) }}</span>
+              </div>
+            </div>
             <button mat-icon-button color="warn" (click)="remover(item)" title="Desistiu / faltou">
               <mat-icon>person_remove</mat-icon>
             </button>

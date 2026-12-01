@@ -41,6 +41,7 @@ mat-card {
   border-radius: 6px;
 
   .chamadas { font-size: 0.85rem; color: #b26a00; font-weight: 600; }
+  .consulta { font-size: 0.85rem; color: #555; }
   .acoes { margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px; }
 }
 
@@ -74,17 +75,17 @@ mat-card {
 
   li {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: 10px;
-    padding: 4px 0;
+    padding: 6px 0;
     border-bottom: 1px solid #eee;
   }
 
-  .nome { font-weight: 500; }
+  .info { flex: 1; min-width: 0; }
+  .nome { font-weight: 500; margin-right: 6px; }
   .motivo { font-size: 0.85rem; color: #b26a00; }
   .motivo.especial { color: #b71c1c; font-weight: 600; }
-  .chegada { font-size: 0.85rem; color: #777; margin-left: auto; }
+  .detalhes { font-size: 0.8rem; color: #666; margin-top: 2px; }
   .chegada.demorando { color: #c62828; font-weight: 600; }
 }
 

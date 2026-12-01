@@ -191,4 +191,13 @@ class FilaMedicoTest {
         assertEquals(List.of(10L), fila.listaPreferencial().stream().map(ItemFila::getAgendamentoId).toList());
         assertEquals(List.of(1L, 2L), fila.listaNormal().stream().map(ItemFila::getAgendamentoId).toList());
     }
+
+    @Test
+    void itemGuardaDataEHorarioMarcados() {
+        LocalDateTime marcado = LocalDateTime.of(2026, 12, 1, 9, 0);
+        ItemFila item = new ItemFila(1L, 1L, "Maria", "Dr. Teste", "N001", false, null,
+                LocalDateTime.now(), marcado);
+        assertEquals(marcado, item.getDataHoraConsulta());
+        assertNull(item(2, false).getDataHoraConsulta()); // construtor antigo continua funcionando
+    }
 }

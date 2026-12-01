@@ -163,6 +163,12 @@ export class FilaComponent implements OnInit, OnDestroy {
     return new Date(s).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   }
 
+  /** Data e horário marcados, ex.: "01/12/2026 às 09:00". */
+  dataHora(s: string): string {
+    const d = new Date(s);
+    return `${d.toLocaleDateString('pt-BR')} às ${this.hora(s)}`;
+  }
+
   private mensagem(msg: string): void {
     this.snackBar.open(msg, 'Fechar', { duration: 4000 });
   }

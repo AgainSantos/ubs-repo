@@ -87,7 +87,7 @@ public class FilaAtendimentoService {
         Long medicoId = agendamento.getMedico().getId();
         ItemFila item = new ItemFila(agendamentoId, medicoId,
                 agendamento.getPaciente().getNomeCompleto(), agendamento.getMedico().getNomeCompleto(),
-                senha, preferencial, motivo, LocalDateTime.now());
+                senha, preferencial, motivo, LocalDateTime.now(), agendamento.getDataHoraConsulta());
 
         filasPorMedico.computeIfAbsent(medicoId, id -> new FilaMedico()).entrar(item);
         agendamentosNaFila.put(agendamentoId, medicoId);

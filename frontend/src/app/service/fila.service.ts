@@ -12,6 +12,7 @@ export interface ItemFila {
   prioridadeEspecial: boolean;   // idoso 80+: passa na frente dos outros preferenciais
   motivoPrioridade: string | null;
   horaChegada: string;
+  dataHoraConsulta: string | null; // data e horário marcados no agendamento
   vezesChamado: number;          // quantas vezes a senha foi chamada (0 enquanto espera)
 }
 
