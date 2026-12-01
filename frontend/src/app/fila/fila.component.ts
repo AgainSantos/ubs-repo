@@ -39,7 +39,8 @@ export class FilaComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.filaService.prioridades().subscribe(p => this.prioridades = p);
     this.carregar();
-    this.atualizacao = setInterval(() => this.carregarFilas(), 10000); // atualiza a cada 10s
+    // atualiza filas E agendamentos a cada 10s (outra recepção/médico pode ter mexido)
+    this.atualizacao = setInterval(() => this.carregar(), 10000);
   }
 
   ngOnDestroy(): void {
@@ -116,7 +117,8 @@ export class FilaComponent implements OnInit, OnDestroy {
 
   finalizar(item: ItemFila): void {
     this.filaService.finalizar(item.medicoId, item.agendamentoId).subscribe({
-      next: () => { this.mensagem(`Atendimento de ${item.nomePaciente} finalizado`); this.carregarFilas(); },
+      // recarrega também os agendamentos: senão o paciente (agora REALIZADO) volta a aparecer no check-in
+      next: () => { this.mensagem(`Atendimento de ${item.nomePaciente} finalizado`); this.carregar(); },
       error: () => this.mensagem('Erro ao finalizar atendimento')
     });
   }
