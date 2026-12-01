@@ -17,6 +17,12 @@ mat-card {
   color: #555;
 }
 
+.aviso {
+  margin-left: 12px;
+  font-size: 0.85rem;
+  color: #b26a00;
+}
+
 .checkin {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));

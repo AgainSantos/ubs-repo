@@ -56,6 +56,12 @@ public class FilaAtendimentoService {
         if (agendamentosNaFila.containsKey(agendamentoId)) {
             throw new IllegalStateException("Paciente já está na fila");
         }
+        boolean emAtendimento = filasPorMedico.values().stream()
+                .anyMatch(f -> f.getEmAtendimento() != null
+                        && f.getEmAtendimento().getAgendamentoId().equals(agendamentoId));
+        if (emAtendimento) {
+            throw new IllegalStateException("Paciente já está em atendimento");
+        }
         Agendamento.StatusAgendamento status = agendamento.getStatus();
         if (status != Agendamento.StatusAgendamento.AGENDADO && status != Agendamento.StatusAgendamento.CONFIRMADO) {
             throw new IllegalStateException("Agendamento com status " + status + " não pode entrar na fila");
@@ -80,7 +86,10 @@ public class FilaAtendimentoService {
         return item;
     }
 
-    /** Médico chama o próximo paciente da sua fila. Retorna null se a fila estiver vazia. */
+    /**
+     * Médico chama o próximo paciente da sua fila. Retorna null se a fila estiver vazia.
+     * Lança IllegalStateException se ainda houver alguém em atendimento com esse médico.
+     */
     public synchronized ItemFila chamarProximo(Long medicoId) {
         reiniciarSeMudouODia();
         FilaMedico fila = filasPorMedico.get(medicoId);

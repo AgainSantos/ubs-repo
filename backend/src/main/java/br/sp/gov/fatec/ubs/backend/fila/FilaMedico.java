@@ -40,8 +40,14 @@ public class FilaMedico {
     /**
      * Tira o próximo paciente do COMEÇO da fila (dequeue), seguindo a regra 2 preferenciais : 1 normal.
      * Retorna null se não houver ninguém esperando.
+     * Não deixa chamar enquanto alguém está em atendimento: senão esse paciente
+     * se perderia (não daria para finalizar e ele voltaria para o check-in).
      */
     public ItemFila chamarProximo() {
+        if (emAtendimento != null) {
+            throw new IllegalStateException("Finalize o atendimento de " + emAtendimento.getNomePaciente()
+                    + " (" + emAtendimento.getSenha() + ") antes de chamar o próximo");
+        }
         boolean podeChamarPreferencial = !preferencial.isEmpty()
                 && (preferenciaisSeguidos < MAX_PREFERENCIAIS_SEGUIDOS || normal.isEmpty());
 

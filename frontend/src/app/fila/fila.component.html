@@ -81,8 +81,12 @@
       </section>
     </div>
 
-    <button mat-raised-button color="accent" (click)="chamar(fila)" [disabled]="fila.aguardando.length === 0">
+    <button mat-raised-button color="accent" (click)="chamar(fila)"
+            [disabled]="fila.aguardando.length === 0 || !!fila.emAtendimento">
       <mat-icon>campaign</mat-icon> Chamar próximo
     </button>
+    <span class="aviso" *ngIf="fila.emAtendimento && fila.aguardando.length > 0">
+      Finalize o atendimento atual para chamar o próximo.
+    </span>
   </mat-card-content>
 </mat-card>

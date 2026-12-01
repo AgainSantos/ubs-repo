@@ -14,6 +14,16 @@ class FilaMedicoTest {
                 (preferencial ? "P" : "N") + id, preferencial, preferencial ? "Idoso" : null, LocalDateTime.now());
     }
 
+    /** Chama o próximo e já finaliza o atendimento dele (o médico só chama outro depois de finalizar). */
+    private Long chamarEFinalizar(FilaMedico fila) {
+        ItemFila proximo = fila.chamarProximo();
+        if (proximo == null) {
+            return null;
+        }
+        fila.finalizarAtendimento(proximo.getAgendamentoId());
+        return proximo.getAgendamentoId();
+    }
+
     @Test
     void filaNormalRespeitaOrdemDeChegada() {
         FilaMedico fila = new FilaMedico();
@@ -21,10 +31,25 @@ class FilaMedicoTest {
         fila.entrar(item(2, false));
         fila.entrar(item(3, false));
 
-        assertEquals(1L, fila.chamarProximo().getAgendamentoId());
-        assertEquals(2L, fila.chamarProximo().getAgendamentoId());
-        assertEquals(3L, fila.chamarProximo().getAgendamentoId());
+        assertEquals(1L, chamarEFinalizar(fila));
+        assertEquals(2L, chamarEFinalizar(fila));
+        assertEquals(3L, chamarEFinalizar(fila));
         assertNull(fila.chamarProximo());
+    }
+
+    @Test
+    void naoChamaProximoSemFinalizarOAtual() {
+        FilaMedico fila = new FilaMedico();
+        fila.entrar(item(1, false));
+        fila.entrar(item(2, false));
+        fila.chamarProximo();
+
+        assertThrows(IllegalStateException.class, fila::chamarProximo);
+        assertEquals(1L, fila.getEmAtendimento().getAgendamentoId()); // paciente 1 não se perdeu
+        assertEquals(1, fila.total());                                 // paciente 2 continua esperando
+
+        assertTrue(fila.finalizarAtendimento(1L));
+        assertEquals(2L, fila.chamarProximo().getAgendamentoId());
     }
 
     @Test
@@ -40,7 +65,7 @@ class FilaMedicoTest {
         List<Long> esperado = List.of(10L, 11L, 1L, 12L, 2L);
         assertEquals(esperado, fila.ordemDeChamada().stream().map(ItemFila::getAgendamentoId).toList());
         for (Long id : esperado) {
-            assertEquals(id, fila.chamarProximo().getAgendamentoId());
+            assertEquals(id, chamarEFinalizar(fila));
         }
     }
 
