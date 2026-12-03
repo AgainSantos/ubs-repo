@@ -10,6 +10,7 @@
 // Esconde visualmente o aviso para leitores de tela (LiveAnnouncer do CDK),
 // usado pelo botão de acessibilidade ao trocar o modo de cores.
 @include cdk.a11y-visually-hidden();
+@use 'app/core/tema-switch';
 
 html {
   @include mat.theme((
@@ -23,13 +24,14 @@ body {
   // Default the application to a light color theme. This can be changed to
   // `dark` to enable the dark color theme, or to `light dark` to defer to the
   // user's system settings.
-  color-scheme: light;
+  //
+  // O modo claro/escuro é controlado pelo TemaService (src/app/core/tema.service.ts):
+  // ele define `color-scheme` no <html> e o body herda. Por isso não fixamos
+  // `color-scheme: light` aqui — isso travaria o Material no modo claro.
 
-  // Set a default background, font and text colors for the application using
-  // Angular Material's system-level CSS variables. Learn more about these
-  // variables at https://material.angular.dev/guide/system-variables
-  background-color: var(--mat-sys-surface);
-  color: var(--mat-sys-on-surface);
+  // Fundo e texto vêm das variáveis do tema ativo (mapa TEMAS).
+  background-color: var(--cse-page-bg, var(--mat-sys-surface));
+  color: var(--cse-text, var(--mat-sys-on-surface));
 //  font: var(--mat-sys-body-medium);
 
   // Reset the user agent margin.
