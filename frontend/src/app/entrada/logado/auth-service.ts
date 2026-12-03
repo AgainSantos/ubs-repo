@@ -12,11 +12,14 @@ export class AuthService {
    */
   saveToken(loginResponse: LoginResponse): void {
     const createdAt = Number(loginResponse.createdAt);
-    const expiresIn = Number(loginResponse.expiresIn);
+    // O backend já manda expiresIn como o MOMENTO em que expira (agora + duração), em ms.
+    // Antes somava createdAt de novo e a sessão "vencia" décadas depois, então o app nunca
+    // pedia login, mesmo com o token do servidor já vencido (1h).
+    const expiraEm = Number(loginResponse.expiresIn);
 
     // Armazena metadados de sessão
     localStorage.setItem('token_created_at', createdAt.toString());
-    localStorage.setItem('token_expires_in', (createdAt + expiresIn).toString());
+    localStorage.setItem('token_expires_in', expiraEm.toString());
     localStorage.setItem('user_id', loginResponse.userId.toString());
     localStorage.setItem('user_roles', JSON.stringify(loginResponse.roles || []));
   }

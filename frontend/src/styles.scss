@@ -6,11 +6,11 @@
 // custom components at https://material.angular.dev/guide/theming
 @use '@angular/material' as mat;
 @use '@angular/cdk' as cdk;
+@use 'app/core/tema-switch';
 
 // Esconde visualmente o aviso para leitores de tela (LiveAnnouncer do CDK),
 // usado pelo botão de acessibilidade ao trocar o modo de cores.
 @include cdk.a11y-visually-hidden();
-@use 'app/core/tema-switch';
 
 html {
   @include mat.theme((

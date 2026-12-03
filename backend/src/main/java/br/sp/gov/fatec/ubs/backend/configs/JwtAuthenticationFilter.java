@@ -46,14 +46,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             @NonNull HttpServletRequest request,
             @NonNull HttpServletResponse response,
             @NonNull FilterChain filterChain) throws ServletException, IOException {
+        // Pega só o cookie "jwt". Antes todos os cookies eram juntados num texto só, e qualquer
+        // outro cookie de localhost (de outro projeto, por exemplo) estragava o token -> 401.
         final Cookie[] cookies = request.getCookies();
-        if (cookies != null) {
-            StringBuilder cookieInfo = new StringBuilder();
-            Arrays.stream(cookies).forEach(cookie -> {
-                cookieInfo.append(String.format("%s=%s; ", cookie.getName(), cookie.getValue()));
-            });
+        final String jwtDoCookie = cookies == null ? null : Arrays.stream(cookies)
+                .filter(cookie -> "jwt".equals(cookie.getName()) && !cookie.getValue().isBlank())
+                .map(Cookie::getValue)
+                .findFirst()
+                .orElse(null);
+        if (jwtDoCookie != null) {
             try {
-                final String jwt = cookieInfo.toString().replace("jwt=", "").trim();
+                final String jwt = jwtDoCookie;
                 final String userEmail = jwtService.extractUsername(jwt);
 
                 Authentication authentication = SecurityContextHolder.getContext().getAuthentication();

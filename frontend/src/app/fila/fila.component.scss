@@ -1,0 +1,116 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 16px;
+}
+
+mat-card {
+  width: 100%;
+  max-width: 800px;
+  margin: auto;
+  background: #fafafa;
+  border-radius: 8px;
+}
+
+.ajuda, .vazio {
+  color: #555;
+}
+
+/* Botão "Chamar" no fim de cada coluna, na cor da fila */
+.btn-chamar {
+  width: 100%;
+  margin-top: 10px;
+
+  &.btn-pref:not(.mat-mdc-button-disabled) { background: #ef6c00; color: #fff; }
+  &.btn-normal:not(.mat-mdc-button-disabled) { background: #1976d2; color: #fff; }
+}
+
+.aviso {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.85rem;
+  color: #b26a00;
+}
+
+.checkin {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+  align-items: center;
+}
+
+.em-atendimento {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  margin: 8px 0;
+  background: #e8f5e9;
+  border-radius: 6px;
+
+  .chamadas { font-size: 0.85rem; color: #b26a00; font-weight: 600; }
+  .consulta { font-size: 0.85rem; color: #555; }
+  .acoes { margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px; }
+}
+
+.proximo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+
+  .separador { color: #999; margin: 0 4px; }
+}
+
+.duas-filas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  margin-bottom: 12px;
+
+  .coluna {
+    padding: 8px 12px;
+    border-radius: 6px;
+    border-top: 4px solid #1976d2;
+    background: #fff;
+
+    &.preferencial { border-top-color: #ef6c00; }
+
+    h3 { margin: 4px 0 8px; font-size: 1rem; }
+  }
+}
+
+.lista {
+  padding-left: 20px;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0;
+    border-bottom: 1px solid #eee;
+  }
+
+  .info { flex: 1; min-width: 0; }
+  .nome { font-weight: 500; margin-right: 6px; }
+  .motivo { font-size: 0.85rem; color: #b26a00; }
+  .motivo.especial { color: #b71c1c; font-weight: 600; }
+  .detalhes { font-size: 0.8rem; color: #666; margin-top: 2px; }
+  .chegada.demorando { color: #c62828; font-weight: 600; }
+}
+
+.senha {
+  min-width: 48px;
+  text-align: center;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #1976d2;
+  color: #fff;
+
+  &.pref { background: #ef6c00; }
+  &.pref.especial { background: #b71c1c; }
+}
