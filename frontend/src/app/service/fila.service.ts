@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { apiUrl } from '../core/api';
 
 export interface ItemFila {
   agendamentoId: number;
@@ -27,7 +28,7 @@ export interface SituacaoFila {
 
 @Injectable({ providedIn: 'root' })
 export class FilaService {
-  private apiUrl = 'http://localhost:8080/api/fila';
+  private apiUrl = apiUrl('api/fila'); // passa pelo nginx (/ubs-api), como os outros serviços
 
   constructor(private http: HttpClient) {}
 

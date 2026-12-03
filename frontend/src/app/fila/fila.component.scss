@@ -1,20 +1,49 @@
+/*
+ * Cores da fila.
+ *  - Modo claro: as cores originais da tela (laranja = preferencial, azul = normal).
+ *  - Modo escuro: usa as variáveis --cse-* do TemaService (core/tema.service.ts).
+ *  - Modos de daltonismo: usa a paleta do AcessibilidadeService (--ubs-*).
+ * As variáveis --fila-* abaixo centralizam isso para o resto do arquivo.
+ */
 :host {
+  --fila-pref: #ef6c00;
+  --fila-pref-texto: #ffffff;
+  --fila-normal: #1976d2;
+  --fila-normal-texto: #ffffff;
+  --fila-especial: #b71c1c;
+  --fila-alerta: #b26a00;
+  --fila-perigo: #c62828;
+
   display: flex;
   flex-direction: column;
   gap: 24px;
   padding: 16px;
 }
 
+:host-context([data-bs-theme='dark']) {
+  --fila-alerta: #ffb74d;
+  --fila-perigo: #ff8a80;
+}
+
+:host-context(.modo-acessivel) {
+  --fila-pref: var(--ubs-aviso);
+  --fila-pref-texto: var(--ubs-aviso-texto);
+  --fila-normal: var(--ubs-info);
+  --fila-normal-texto: var(--ubs-info-texto);
+  --fila-especial: var(--ubs-erro);
+}
+
 mat-card {
   width: 100%;
   max-width: 800px;
   margin: auto;
-  background: #fafafa;
+  background: var(--cse-surface, #fafafa);
+  color: var(--cse-text, inherit);
   border-radius: 8px;
 }
 
 .ajuda, .vazio {
-  color: #555;
+  color: var(--cse-text-muted, #555);
 }
 
 /* Botão "Chamar" no fim de cada coluna, na cor da fila */
@@ -22,15 +51,15 @@ mat-card {
   width: 100%;
   margin-top: 10px;
 
-  &.btn-pref:not(.mat-mdc-button-disabled) { background: #ef6c00; color: #fff; }
-  &.btn-normal:not(.mat-mdc-button-disabled) { background: #1976d2; color: #fff; }
+  &.btn-pref:not(.mat-mdc-button-disabled) { background: var(--fila-pref); color: var(--fila-pref-texto); }
+  &.btn-normal:not(.mat-mdc-button-disabled) { background: var(--fila-normal); color: var(--fila-normal-texto); }
 }
 
 .aviso {
   display: block;
   margin-top: 6px;
   font-size: 0.85rem;
-  color: #b26a00;
+  color: var(--fila-alerta);
 }
 
 .checkin {
@@ -47,11 +76,11 @@ mat-card {
   gap: 12px;
   padding: 8px 12px;
   margin: 8px 0;
-  background: #e8f5e9;
+  background: var(--cse-sub-bg, #e8f5e9);
   border-radius: 6px;
 
-  .chamadas { font-size: 0.85rem; color: #b26a00; font-weight: 600; }
-  .consulta { font-size: 0.85rem; color: #555; }
+  .chamadas { font-size: 0.85rem; color: var(--fila-alerta); font-weight: 600; }
+  .consulta { font-size: 0.85rem; color: var(--cse-text-muted, #555); }
   .acoes { margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px; }
 }
 
@@ -62,7 +91,7 @@ mat-card {
   gap: 8px;
   font-weight: 500;
 
-  .separador { color: #999; margin: 0 4px; }
+  .separador { color: var(--cse-text-muted, #999); margin: 0 4px; }
 }
 
 .duas-filas {
@@ -74,10 +103,10 @@ mat-card {
   .coluna {
     padding: 8px 12px;
     border-radius: 6px;
-    border-top: 4px solid #1976d2;
-    background: #fff;
+    border-top: 4px solid var(--fila-normal);
+    background: var(--cse-surface, #fff);
 
-    &.preferencial { border-top-color: #ef6c00; }
+    &.preferencial { border-top-color: var(--fila-pref); }
 
     h3 { margin: 4px 0 8px; font-size: 1rem; }
   }
@@ -91,15 +120,15 @@ mat-card {
     align-items: center;
     gap: 10px;
     padding: 6px 0;
-    border-bottom: 1px solid #eee;
+    border-bottom: 1px solid var(--cse-border, #eee);
   }
 
   .info { flex: 1; min-width: 0; }
   .nome { font-weight: 500; margin-right: 6px; }
-  .motivo { font-size: 0.85rem; color: #b26a00; }
-  .motivo.especial { color: #b71c1c; font-weight: 600; }
-  .detalhes { font-size: 0.8rem; color: #666; margin-top: 2px; }
-  .chegada.demorando { color: #c62828; font-weight: 600; }
+  .motivo { font-size: 0.85rem; color: var(--fila-alerta); }
+  .motivo.especial { color: var(--fila-perigo); font-weight: 600; }
+  .detalhes { font-size: 0.8rem; color: var(--cse-text-muted, #666); margin-top: 2px; }
+  .chegada.demorando { color: var(--fila-perigo); font-weight: 600; }
 }
 
 .senha {
@@ -108,9 +137,9 @@ mat-card {
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 4px;
-  background: #1976d2;
-  color: #fff;
+  background: var(--fila-normal);
+  color: var(--fila-normal-texto);
 
-  &.pref { background: #ef6c00; }
-  &.pref.especial { background: #b71c1c; }
+  &.pref { background: var(--fila-pref); color: var(--fila-pref-texto); }
+  &.pref.especial { background: var(--fila-especial); color: #fff; }
 }
